@@ -20,19 +20,19 @@ Everything else is stock Assault: two parts, the attackers' time to beat, object
 
 ## Installation
 
-1. Copy `NewAssault.u` and `NewAssault.int` into the server's System folder.
-2. Set the game type to `NewAssault.NewAssault` in place of `Botpack.Assault`.
+1. Copy `NewAssault_v1.u` and `NewAssault_v1.int` into the server's System folder.
+2. Set the game type to `NewAssault_v1.NewAssault` in place of `Botpack.Assault`.
 
-NewAssault runs on the server only. Do not add it to `ServerPackages`.
+Players download the package by themselves when they join. It's about 50 KB. It doesn't need a `ServerPackages` line. Every release gets a new number in its name so a player with an older copy never gets a version mismatch.
 
-To run it with InstaGib+ use `NewAssault.NewAssault` as the game type and add InstaGib+'s mutators as usual. For a warmup set `bTournament=True` and InstaGib+'s `bWarmup=True`.
+To run it with InstaGib+ use `NewAssault_v1.NewAssault` as the game type and add InstaGib+'s mutators as usual. For a warmup set `bTournament=True` and InstaGib+'s `bWarmup=True`.
 
 ## Server settings
 
 In the server's ini, with the defaults:
 
 ```ini
-[NewAssault.NewAssault]
+[NewAssault_v1.NewAssault]
 bNoSuicidePenalties=True
 bStandardise=True
 bTeamBalance=True
@@ -45,7 +45,7 @@ Set a time to 0 to turn spawn protection off for that side. `bStandardise=False`
 
 ## Building
 
-On a Mac with the OldUnreal 469 patch place this folder in the Unreal Tournament folder next to `System` and run `./build.sh`. It writes `NewAssault.u` and `NewAssault.int` to the game's System folder.
+On a Mac with the OldUnreal 469 patch place this folder in the Unreal Tournament folder next to `System` and run `./build.sh`. It writes `NewAssault_v1.u` and `NewAssault_v1.int` to the game's System folder. Raise `VERSION` in `build.sh` for every release.
 
 ## Credits
 
