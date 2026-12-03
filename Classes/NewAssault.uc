@@ -905,8 +905,8 @@ defaultproperties
 	bStandardise=True
 	bTeamBalance=True
 	TeamBalanceDelay=60
-	AttackerSpawnProtection=4.0
-	DefenderSpawnProtection=2.0
+	AttackerSpawnProtection=2.0
+	DefenderSpawnProtection=1.0
 	NextDefender=-1
 	MaxPauseTime=180
 	PauseWarningTime=5

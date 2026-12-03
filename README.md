@@ -5,7 +5,7 @@ Stock Assault for Unreal Tournament plus the gameplay League Assault servers pla
 ## What it adds
 
 * **The warmup leaves the map untouched.** Until the match starts nobody can complete an objective, press a button that starts something, or open a door by shooting it. At the start every object goes back to how the map set it up. Doors that close again by themselves still open during warmup so players can move around the map. Anything else a trigger sets off waits for the match too, such as kill zones and moving blades. A mover that opens when a player walks into it or stands on it still works in warmup even if it sets off another event. None of the stock Assault maps has one.
-* **Spawn protection.** After spawning a player takes no damage and no push from anything but their own shots. It lasts 4 seconds for attackers and 2 for defenders. The time starts when the player leaves the spawn spot. The player shows see-through and fades in while it lasts.
+* **Spawn protection.** After spawning a player takes no damage and no push from anything but their own shots. It lasts 2 seconds for attackers and 1 for defenders as on League Assault servers with ESP. The time starts when the player leaves the spawn spot. The player shows see-through and fades in while it lasts.
 * **Spawn protection per map.** Like League Assault's ESP mutator a map can give one side or one group of spawn points its own time. The list from ESP comes with it: Bridge, DesertStorm, Asthenosphere, Ballistic, GolgothaAL, Riverbed]l[, GekokujouAL][ and TheDungeon]l[AL. With `bProtectedNoBlock=True` other players walk through a player who is still protected.
 * **Team pauses.** `mutate pause` pauses the game after a 5 second warning. Each team has 3 minutes of pause time. The team that paused types `mutate cancelpause` to resume. The game also resumes by itself once that team's time is used up. An admin can end any pause. InstaGib+'s own pause when a player drops still works next to it.
 * **Match mode.** An admin runs a match over several maps with team names, a score that carries from map to map and a password for each team. A player who joins with the red or blue password lands on that team. Team changes are off during a match. The score shows in the server name and in the extended HUD. A match ends after its last map, when an admin ends it, or after the server has been empty for 5 minutes.
@@ -57,8 +57,8 @@ bNoSuicidePenalties=True
 bStandardise=True
 bTeamBalance=True
 TeamBalanceDelay=60
-AttackerSpawnProtection=4.0
-DefenderSpawnProtection=2.0
+AttackerSpawnProtection=2.0
+DefenderSpawnProtection=1.0
 bProtectedNoBlock=False
 MaxPauseTime=180
 PauseWarningTime=5
