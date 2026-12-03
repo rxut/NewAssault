@@ -6,6 +6,10 @@ Stock Assault for Unreal Tournament plus the gameplay League Assault servers pla
 
 * **The warmup leaves the map untouched.** Until the match starts nobody can complete an objective, press a button that starts something, or open a door by shooting it. At the start every object goes back to how the map set it up. Doors that close again by themselves still open during warmup so players can move around the map. Anything else a trigger sets off waits for the match too, such as kill zones and moving blades. A mover that opens when a player walks into it or stands on it still works in warmup even if it sets off another event. None of the stock Assault maps has one.
 * **Spawn protection.** After spawning a player takes no damage and no push from anything but their own shots. It lasts 4 seconds for attackers and 2 for defenders. The time starts when the player leaves the spawn spot. The player shows see-through and fades in while it lasts.
+* **Spawn protection per map.** Like League Assault's ESP mutator a map can give one side or one group of spawn points its own time. The list from ESP comes with it: Bridge, DesertStorm, Asthenosphere, Ballistic, GolgothaAL, Riverbed]l[, GekokujouAL][ and TheDungeon]l[AL. With `bProtectedNoBlock=True` other players walk through a player who is still protected.
+* **Team pauses.** `mutate pause` pauses the game after a 5 second warning. Each team has 3 minutes of pause time. The team that paused types `mutate cancelpause` to resume. The game also resumes by itself once that team's time is used up. An admin can end any pause. InstaGib+'s own pause when a player drops still works next to it.
+* **Match mode.** An admin runs a match over several maps with team names, a score that carries from map to map and a password for each team. A player who joins with the red or blue password lands on that team. Team changes are off during a match. The score shows in the server name and in the extended HUD. A match ends after its last map, when an admin ends it, or after the server has been empty for 5 minutes.
+* **Extended HUD.** On the left of the screen: the match score, the objectives with the ones already done in green, and each teammate's health, armour, weapon, ammo and location. Nobody gets this information about the other team. `mutate hud` switches it off and on. The game remembers the choice.
 * **Spawn points.** A player spawns at a random start of their side. It's never the start used last and never one somebody stands on.
 * **Starting weapons.** Hammer and two Enforcers.
 * **Who defends.** Part 1 starts with the team set in `CurrentDefender` defending. The team that wins a map attacks first on the next one.
@@ -17,6 +21,22 @@ Stock Assault for Unreal Tournament plus the gameplay League Assault servers pla
 * **Map fixes.** Crushing movers, objective names and order, spawn points, pickups and cannons on Frigate, Rook, Overlord, Mazon, HiSpeed, Lavafort][, Bridge, Ballistic, Asthenosphere, OceanFloor, OceanFloorAL, RiverbedAL, Riverbed]l[AL, GuardiaAL, GolgothaAL and AutoRIP. On every map players can't open movers by grabbing them. Objectives that only an event completes no longer stop shots.
 
 Everything else is stock Assault: two parts, the attackers' time to beat, objectives, end cameras.
+
+## Running a match
+
+Tournament mode has to be on. Log in as admin with `adminlogin <password>` before the match starts.
+
+```
+mutate match names Alpha Bravo     team names, red first
+mutate match password red r1       a password for each team, "spec" for spectators
+mutate match password blue b1      no password after the team name clears it
+mutate match start 3               starts a match over 3 maps
+mutate match                       the score, the maps played and the pause time left
+mutate match void red              takes back red's last map win
+mutate match end                   ends the match
+```
+
+Players join with `open <server>?password=r1` or type the password when the game asks for it. Once a match runs only the team passwords get in. Without team passwords anyone can join and pick a team as usual.
 
 ## Installation
 
@@ -39,15 +59,24 @@ bTeamBalance=True
 TeamBalanceDelay=60
 AttackerSpawnProtection=4.0
 DefenderSpawnProtection=2.0
+bProtectedNoBlock=False
+MaxPauseTime=180
+PauseWarningTime=5
+MatchMaps=1
+bScoreInServerName=True
+ProtectionOverrides[0]=AS-Bridge*;D;2;PlayerStart
 ```
 
-Set a time to 0 to turn spawn protection off for that side. `bStandardise=False` keeps the server's own hardcore, speed and air control settings. Stock Assault saves its own settings such as `Part`, `SavedTime` and `CurrentDefender` in this section too.
+Set a time to 0 to turn spawn protection off for that side. Each `ProtectionOverrides` line is `Map;Side;Seconds;Tag` with up to 64 lines. `Map*` matches every map whose name starts with Map. Side is `A` for attackers or `D` for defenders. Tag is the tag of the spawn points the time is for. Leave it empty for the whole side. A line with a tag wins over one without. `bStandardise=False` keeps the server's own hardcore, speed and air control settings. Stock Assault saves its own settings such as `Part`, `SavedTime` and `CurrentDefender` in this section too.
 
 ## What's in this repo
 
 * `Classes/NewAssault.uc` is the game type. It extends stock `Botpack.Assault` and holds the warmup freeze, spawn points, starting weapons, who defends, standard settings, team balance and team switching.
 * `Classes/NewAssaultMutator.uc` handles the `mutate` commands and starts spawn protection for each new spawn.
 * `Classes/NewAssaultSpawnProtection.uc` is the spawn protection a player carries after spawning.
+* `Classes/NewAssaultPause.uc` runs the team pauses.
+* `Classes/NewAssaultHUDInfo.uc` collects what the extended HUD shows one player and sends it only to that player.
+* `Classes/NewAssaultHUDOverlay.uc` draws the extended HUD on the player's screen.
 * `Classes/NewAssaultMapFixes.uc` holds the map fixes. It runs once when a map loads.
 * `build.sh` compiles the package on a Mac.
 
@@ -65,8 +94,8 @@ Preferences=(Caption="NewAssault",Parent="Game Types",Class=NewAssault_v1.NewAss
 
 ## Credits
 
-The map fixes, spawn protection, spawn points, starting weapons, team switching and who defends next follow League Assault by the utassault.net team (github.com/Sizzl/LeagueAssault, Apache License 2.0).
+The map fixes, spawn protection, spawn points, starting weapons, team switching, who defends next, team pauses, match mode and the extended HUD follow League Assault by the utassault.net team (github.com/Sizzl/LeagueAssault, Apache License 2.0). The spawn protection list per map comes from ESP (github.com/Sizzl/ESP, MIT License, Copyright (c) 2021 Sizzl).
 
 ## License
 
-NewAssault is released under the GNU General Public License v3.0. See `LICENSE`. The parts that follow League Assault come from code under the Apache License 2.0.
+NewAssault is released under the GNU General Public License v3.0. See `LICENSE`. The parts that follow League Assault come from code under the Apache License 2.0. The ESP list comes from code under the MIT License.

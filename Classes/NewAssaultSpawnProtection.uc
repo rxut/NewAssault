@@ -1,14 +1,16 @@
 // A fresh spawn takes no damage and no push from others. The time only runs once
 // the player has left the spawn spot. The player is drawn see-through and fades in.
+// With bNoBlock others walk through the player while it lasts.
 class NewAssaultSpawnProtection extends Info;
 
 var bool bActive;
+var bool bUnblocked, bWasBlocking;
 var vector SpawnSpot;
 var int Steps, StepsLeft;
 
 const STEP = 0.2;
 
-function Start(float Seconds)
+function Start(float Seconds, bool bNoBlock)
 {
 	local Pawn P;
 
@@ -23,6 +25,11 @@ function Start(float Seconds)
 	bActive = true;
 	P.Style = STY_Translucent;
 	P.ScaleGlow = 0.0;
+	if (bNoBlock) {
+		bUnblocked = true;
+		bWasBlocking = P.bBlockPlayers;
+		P.SetCollision(P.bCollideActors, P.bBlockActors, false);
+	}
 	SetTimer(STEP, true);
 }
 
@@ -53,6 +60,10 @@ function Timer()
 function RestoreLook(Pawn P)
 {
 	local Inventory Inv;
+
+	if (bUnblocked && P.Health > 0)
+		P.SetCollision(P.bCollideActors, P.bBlockActors, bWasBlocking);
+	bUnblocked = false;
 
 	// Invisibility keeps its own look.
 	for (Inv = P.Inventory; Inv != None; Inv = Inv.Inventory)

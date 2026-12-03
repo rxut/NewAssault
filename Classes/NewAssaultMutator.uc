@@ -1,5 +1,6 @@
 // NewAssault's console commands and spawn protection.
-// "mutate throwarmor [1|2|3]" (also "throwarmour"), "mutate changeteams".
+// "mutate throwarmor [1|2|3]" (also "throwarmour"), "mutate changeteams",
+// "mutate pause", "mutate cancelpause", "mutate match ...", "mutate hud".
 class NewAssaultMutator extends Mutator;
 
 function PostBeginPlay()
@@ -22,27 +23,50 @@ function Mutate(string MutateString, PlayerPawn Sender)
 			G.ThrowArmor(Sender, int(Mid(Cmd, 10)));
 		else if (Cmd == "CHANGETEAMS")
 			G.SwitchSides(Sender);
+		else if (Cmd == "PAUSE")
+			G.Pauser.Request(Sender);
+		else if (Cmd == "CANCELPAUSE" || Cmd == "UNPAUSE")
+			G.Pauser.Cancel(Sender);
+		else if (Cmd == "MATCH" || Left(Cmd, 6) == "MATCH ")
+			G.MatchCommand(Sender, Mid(MutateString, 5));
+		else if (Cmd == "HUD")
+			ToggleHUD(Sender);
 	}
 
 	Super.Mutate(MutateString, Sender);
+}
+
+function ToggleHUD(PlayerPawn P)
+{
+	local NewAssaultHUDInfo Info;
+
+	if (P == None)
+		return;
+	foreach P.ChildActors(class'NewAssaultHUDInfo', Info)
+		Info.ClientToggle();
 }
 
 function ModifyPlayer(Pawn Other)
 {
 	local NewAssault G;
 	local NewAssaultSpawnProtection SP;
+	local NewAssaultHUDInfo Info;
 	local float Seconds;
 
 	G = NewAssault(Level.Game);
 	if (G != None && Other.bIsPlayer && Other.PlayerReplicationInfo != None && Other.IsA('Spectator') == false) {
 		foreach Other.ChildActors(class'NewAssaultSpawnProtection', SP)
 			SP.Destroy();
-		if (G.Attacker != None && Other.PlayerReplicationInfo.Team == G.Attacker.TeamIndex)
-			Seconds = G.AttackerSpawnProtection;
-		else
-			Seconds = G.DefenderSpawnProtection;
+		Seconds = G.SpawnProtectionFor(Other);
 		if (Seconds > 0)
-			Spawn(class'NewAssaultSpawnProtection', Other).Start(Seconds);
+			Spawn(class'NewAssaultSpawnProtection', Other).Start(Seconds, G.bProtectedNoBlock);
+		if (PlayerPawn(Other) != None) {
+			Info = None;
+			foreach Other.ChildActors(class'NewAssaultHUDInfo', Info)
+				break;
+			if (Info == None)
+				Spawn(class'NewAssaultHUDInfo', Other);
+		}
 	}
 
 	Super.ModifyPlayer(Other);

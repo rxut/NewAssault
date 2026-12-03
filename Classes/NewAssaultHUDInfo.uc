@@ -1,0 +1,155 @@
+// What the extended HUD shows one player: the objectives, each teammate's health, armour,
+// weapon and ammo, and the match score. Only its owner receives it, so nobody learns
+// anything about the other team. "mutate hud" switches the extended HUD on and off.
+class NewAssaultHUDInfo extends ReplicationInfo
+	config(User);
+
+const MAX_MATES = 15;
+const MAX_OBJECTIVES = 16;
+
+var config bool bShowExtendedHUD;
+
+var PlayerReplicationInfo Mate[15];
+var int MateHealth[15];
+var int MateArmour[15];
+var string MateWeapon[15];
+var int MateAmmo[15];
+
+var string ObjectiveName[16];
+var byte ObjectiveDone[16];
+var string MatchLine;
+
+var FortStandard Fort[16];
+var int NumForts;
+var NewAssaultHUDOverlay Overlay;
+
+replication
+{
+	reliable if (Role == ROLE_Authority && bNetOwner)
+		Mate, MateHealth, MateArmour, MateWeapon, MateAmmo,
+		ObjectiveName, ObjectiveDone, MatchLine;
+	reliable if (Role == ROLE_Authority)
+		ClientToggle;
+}
+
+function PostBeginPlay()
+{
+	local FortStandard F;
+
+	Super.PostBeginPlay();
+	foreach AllActors(class'FortStandard', F) {
+		if (NumForts >= MAX_OBJECTIVES)
+			break;
+		Fort[NumForts] = F;
+		ObjectiveName[NumForts] = F.FortName;
+		NumForts++;
+	}
+	Update();
+	SetTimer(0.5, true);
+}
+
+function Timer()
+{
+	if (Pawn(Owner) == None || Owner.bDeleteMe) {
+		Destroy();
+		return;
+	}
+	Update();
+}
+
+function Update()
+{
+	local Pawn Me, P;
+	local NewAssault G;
+	local int i, n;
+
+	Me = Pawn(Owner);
+	if (Me == None || Me.PlayerReplicationInfo == None)
+		return;
+
+	// A completed objective's FortStandard is gone.
+	for (i = 0; i < NumForts; i++)
+		ObjectiveDone[i] = byte(Fort[i] == None || Fort[i].bDeleteMe);
+
+	for (P = Level.PawnList; P != None && n < MAX_MATES; P = P.NextPawn) {
+		if (P == Me || P.bIsPlayer == false || P.PlayerReplicationInfo == None || P.IsA('Spectator'))
+			continue;
+		if (P.PlayerReplicationInfo.Team != Me.PlayerReplicationInfo.Team)
+			continue;
+		Mate[n] = P.PlayerReplicationInfo;
+		MateHealth[n] = Max(0, P.Health);
+		MateArmour[n] = ArmourOf(P);
+		if (P.Weapon != None) {
+			MateWeapon[n] = P.Weapon.ItemName;
+			if (P.Weapon.AmmoType != None)
+				MateAmmo[n] = P.Weapon.AmmoType.AmmoAmount;
+			else
+				MateAmmo[n] = -1;
+		} else {
+			MateWeapon[n] = "";
+			MateAmmo[n] = -1;
+		}
+		n++;
+	}
+	for (i = n; i < MAX_MATES; i++)
+		Mate[i] = None;
+
+	G = NewAssault(Level.Game);
+	if (G != None && G.bMatchMode)
+		MatchLine = G.ScoreLine()$","@G.MapsLeft@"map(s) left";
+	else
+		MatchLine = "";
+}
+
+function int ArmourOf(Pawn P)
+{
+	local Inventory Inv;
+	local int Total;
+
+	for (Inv = P.Inventory; Inv != None; Inv = Inv.Inventory)
+		if (Inv.bIsAnArmor)
+			Total += Inv.Charge;
+	return Total;
+}
+
+simulated function ClientToggle()
+{
+	bShowExtendedHUD = !bShowExtendedHUD;
+	SaveConfig();
+	if (PlayerPawn(Owner) != None) {
+		if (bShowExtendedHUD)
+			PlayerPawn(Owner).ClientMessage("Extended HUD on. 'mutate hud' turns it off.");
+		else
+			PlayerPawn(Owner).ClientMessage("Extended HUD off. 'mutate hud' turns it on.");
+	}
+}
+
+// The owner's machine draws it through a HUD mutator, on top of whatever HUD the player mod uses.
+simulated function Tick(float Delta)
+{
+	local PlayerPawn P;
+
+	if (Overlay != None || Level.NetMode == NM_DedicatedServer)
+		return;
+	P = PlayerPawn(Owner);
+	if (P == None || Viewport(P.Player) == None || P.myHUD == None)
+		return;
+	Overlay = Spawn(class'NewAssaultHUDOverlay', P);
+	Overlay.Info = self;
+	Overlay.RegisterHUDMutator();
+}
+
+simulated function Destroyed()
+{
+	if (Overlay != None)
+		Overlay.Info = None;
+	Super.Destroyed();
+}
+
+defaultproperties
+{
+	bShowExtendedHUD=True
+	bAlwaysRelevant=False
+	NetUpdateFrequency=4
+	RemoteRole=ROLE_SimulatedProxy
+}

@@ -10,6 +10,40 @@ var() config bool bTeamBalance;
 var() config int TeamBalanceDelay;
 var() config float AttackerSpawnProtection;
 var() config float DefenderSpawnProtection;
+// Protected players don't block others (others walk through them).
+var() config bool bProtectedNoBlock;
+// Spawn protection for one map, side and spawn stage, overriding the two times above:
+// "Map;A|D;Seconds;Tag". "Map*" matches every map starting with Map. Tag is the tag of the
+// spawn points of that stage, "*" or empty for all of them. A tagged entry beats an untagged one.
+var() config string ProtectionOverrides[64];
+// The team that attacks first on the next map, -1 when nobody won. ResetGame applies it.
+var config int NextDefender;
+
+// Team pauses: seconds each team may pause, per match (per map outside a match).
+var() config int MaxPauseTime;
+var() config int PauseWarningTime;
+var config int PauseTimeLeft[2];
+
+// Match mode: a match over MatchMaps maps with team names, a running score and team passwords.
+var() config string TeamNameRed;
+var() config string TeamNameBlue;
+var() config int MatchMaps;
+var() config bool bScoreInServerName;
+var() config private string MatchPasswordRed;
+var() config private string MatchPasswordBlue;
+var() config private string MatchPasswordSpec;
+var config bool bMatchMode;
+var config int MapsLeft;
+var config int MatchScore[2];
+var config string MatchResults;
+
+var NewAssaultPause Pauser;
+// The server name from before the match. The score is shown after it while a match runs.
+var config string MatchServerName;
+// When the match last saved, in minutes. A saved match an hour old has been left.
+var config int MatchStamp;
+var int EmptySeconds;
+var bool bAllowTeamChange;
 
 // Global settings bStandardise changes, put back before anything saves the config.
 var bool bSavedHardCore;
@@ -67,6 +101,30 @@ function PreBeginPlay()
 
 	foreach AllActors(class'TeamCannon', C)
 		C.Health = 100;
+
+	Pauser = Spawn(class'NewAssaultPause');
+	Pauser.G = self;
+	if (bMatchMode == false) {
+		PauseTimeLeft[0] = MaxPauseTime;
+		PauseTimeLeft[1] = MaxPauseTime;
+	}
+}
+
+function PostBeginPlay()
+{
+	Super.PostBeginPlay();
+	if (bMatchMode && Abs(Minutes() - MatchStamp) > 60) {
+		bMatchMode = false;
+		RestoreServerName();
+		SaveMatch();
+		Log("A saved match was over an hour old and has ended", 'NewAssault');
+	}
+	ShowMatch();
+}
+
+function int Minutes()
+{
+	return ((Level.Year * 12 + Level.Month) * 31 + Level.Day) * 1440 + Level.Hour * 60 + Level.Minute;
 }
 
 function Timer()
@@ -79,8 +137,17 @@ function Timer()
 			FreezeMap();
 	}
 	Super.Timer();
-	if (bTeamBalance && IsPreMatch() == false && bGameEnded == false)
+	if (bTeamBalance && bMatchMode == false && IsPreMatch() == false && bGameEnded == false)
 		BalanceTeams();
+
+	// A match nobody plays any more ends, so its passwords can't lock the server.
+	ShowScoreInName();
+	if (bMatchMode && NumPlayers == 0) {
+		if (++EmptySeconds >= 300)
+			EndMatch("Match ended: the server was empty for 5 minutes.");
+	} else {
+		EmptySeconds = 0;
+	}
 }
 
 // Counts how long the teams have been 2 or more players apart.
@@ -112,7 +179,7 @@ function MoveIfUnbalanced(Pawn Dead)
 {
 	local int Num[2], Big;
 
-	if (bTeamBalance == false || UnbalancedSeconds < TeamBalanceDelay || bGameEnded)
+	if (bTeamBalance == false || bMatchMode || UnbalancedSeconds < TeamBalanceDelay || bGameEnded)
 		return;
 	if (Dead == None || Dead.bIsPlayer == false || Dead.PlayerReplicationInfo == None || Dead.IsA('Spectator'))
 		return;
@@ -121,6 +188,7 @@ function MoveIfUnbalanced(Pawn Dead)
 		Big = 1;
 	if (Num[Big] - Num[1 - Big] < 2 || Dead.PlayerReplicationInfo.Team != Big)
 		return;
+	bAllowTeamChange = true;
 	if (ChangeTeam(Dead, 1 - Big)) {
 		BroadcastMessage(Dead.PlayerReplicationInfo.PlayerName@"was moved to"@Teams[1 - Big].TeamName@"to even the teams.", true);
 		UnbalancedSeconds = 0;
@@ -214,9 +282,20 @@ function AddDefaultInventory(Pawn P)
 }
 
 // Shots still in flight go when their shooter switches teams.
+// During a match players keep the team they joined.
 function bool ChangeTeam(Pawn Other, int NewTeam)
 {
 	local Projectile Proj;
+	local bool bAllowed;
+
+	bAllowed = bAllowTeamChange;
+	bAllowTeamChange = false;
+	if (bMatchMode && bAllowed == false && Other.PlayerReplicationInfo != None
+		&& Other.PlayerReplicationInfo.Team < 2 && NewTeam != Other.PlayerReplicationInfo.Team) {
+		if (PlayerPawn(Other) != None)
+			PlayerPawn(Other).ClientMessage("Match in progress: team changes are off.");
+		return false;
+	}
 
 	foreach AllActors(class'Projectile', Proj)
 		if (Proj.Owner == Other || Proj.Instigator == Other)
@@ -235,36 +314,407 @@ function SwitchSides(PlayerPawn P)
 
 function RestartGame()
 {
-	local int Winner;
-	local bool bMapOver;
-
-	if (bDontRestart || bGameEnded == false || EndTime > Level.TimeSeconds) {
-		Super.RestartGame();
-		return;
-	}
-
-	if (bStandardised) {
+	if (bDontRestart == false && bGameEnded && EndTime <= Level.TimeSeconds && bStandardised) {
 		bHardCoreMode = bSavedHardCore;
 		AirControl = SavedAirControl;
 		GameSpeed = SavedGameSpeed;
 	}
+	Super.RestartGame();
+}
 
-	bMapOver = bDefenseSet;
-	Winner = -1;
-	if (bMapOver) {
-		if (bAssaultWon)
-			Winner = Attacker.TeamIndex;
-		else if (bTiePartOne == false)
-			Winner = Defender.TeamIndex;
+// The map result is known here, at the end of part 2. RestartGame doesn't run when a map
+// vote ends the map, so anything that must reach the next map is saved here.
+function bool SetEndCams(string Reason)
+{
+	local bool bResult;
+
+	bResult = Super.SetEndCams(Reason);
+	if (bDefenseSet)
+		MapEnded(MapWinner());
+	return bResult;
+}
+
+function int MapWinner()
+{
+	if (bAssaultWon)
+		return Attacker.TeamIndex;
+	if (bTiePartOne == false)
+		return Defender.TeamIndex;
+	return -1;
+}
+
+function MapEnded(int Winner)
+{
+	// The winner of the map attacks first on the next one.
+	if (Winner >= 0)
+		NextDefender = 1 - Winner;
+	else
+		NextDefender = -1;
+
+	if (bMatchMode) {
+		if (Winner >= 0) {
+			MatchScore[Winner]++;
+			MatchResults = MatchResults $ Left(string(Level), InStr(string(Level), ".")) @ Teams[Winner].TeamName $ ", ";
+		} else {
+			MatchResults = MatchResults $ Left(string(Level), InStr(string(Level), ".")) @ "tie, ";
+		}
+		MapsLeft--;
+		if (MapsLeft <= 0) {
+			bMatchMode = false;
+			RestoreServerName();
+			BroadcastMessage("Match over:"@ScoreLine()$".", true);
+		} else {
+			BroadcastMessage(ScoreLine()$","@MapsLeft@"map(s) left.", true);
+		}
+		ShowMatch();
+	}
+	SaveMatch();
+}
+
+// Writes what must reach the next map. Only NewAssault's own values change in the config,
+// so the settings bStandardise changes for this map are never saved.
+function SaveMatch()
+{
+	Default.NextDefender = NextDefender;
+	Default.bMatchMode = bMatchMode;
+	Default.MapsLeft = MapsLeft;
+	Default.MatchScore[0] = MatchScore[0];
+	Default.MatchScore[1] = MatchScore[1];
+	Default.MatchResults = MatchResults;
+	Default.PauseTimeLeft[0] = PauseTimeLeft[0];
+	Default.PauseTimeLeft[1] = PauseTimeLeft[1];
+	Default.TeamNameRed = TeamNameRed;
+	Default.TeamNameBlue = TeamNameBlue;
+	Default.MatchMaps = MatchMaps;
+	Default.MatchPasswordRed = MatchPasswordRed;
+	Default.MatchPasswordBlue = MatchPasswordBlue;
+	Default.MatchPasswordSpec = MatchPasswordSpec;
+	Default.MatchServerName = MatchServerName;
+	MatchStamp = Minutes();
+	Default.MatchStamp = MatchStamp;
+	StaticSaveConfig();
+}
+
+// Pause time left only carries over to the next map during a match.
+function SavePauseTime()
+{
+	if (bMatchMode)
+		SaveMatch();
+}
+
+function string ScoreLine()
+{
+	return Teams[0].TeamName@MatchScore[0]@"-"@MatchScore[1]@Teams[1].TeamName;
+}
+
+// Team names and the score in the server name, while a match runs.
+function ShowMatch()
+{
+	if (bMatchMode) {
+		Teams[0].TeamName = TeamNameRed;
+		Teams[1].TeamName = TeamNameBlue;
+	} else {
+		Teams[0].TeamName = TeamColor[0];
+		Teams[1].TeamName = TeamColor[1];
+	}
+	ShowScoreInName();
+}
+
+// Checked every second, since a map vote mutator may set the name after the map starts.
+function ShowScoreInName()
+{
+	if (bMatchMode && bScoreInServerName && MatchServerName != "")
+		GameReplicationInfo.ServerName = MatchServerName@"["$ScoreLine()$"]";
+}
+
+function RestoreServerName()
+{
+	if (MatchServerName != "")
+		GameReplicationInfo.ServerName = MatchServerName;
+	MatchServerName = "";
+}
+
+function EndMatch(string Message)
+{
+	if (bMatchMode == false)
+		return;
+	bMatchMode = false;
+	EmptySeconds = 0;
+	BroadcastMessage(Message, true);
+	ShowMatch();
+	RestoreServerName();
+	SaveMatch();
+}
+
+// "mutate match ...". Admins run the match, everybody can see the score.
+function MatchCommand(PlayerPawn P, string Args)
+{
+	local string Cmd, Rest;
+	local int i;
+
+	if (P == None)
+		return;
+	Args = TrimSpaces(Args);
+	i = InStr(Args, " ");
+	if (i < 0) {
+		Cmd = Caps(Args);
+		Rest = "";
+	} else {
+		Cmd = Caps(Left(Args, i));
+		Rest = TrimSpaces(Mid(Args, i + 1));
 	}
 
-	Super.RestartGame();
+	if (Cmd == "" || Cmd == "SCORE") {
+		ShowStatus(P);
+		return;
+	}
+	if (P.PlayerReplicationInfo == None || P.PlayerReplicationInfo.bAdmin == false) {
+		P.ClientMessage("Only an admin can run a match. Log in with 'adminlogin <password>'.");
+		return;
+	}
 
-	// The winner of the map attacks first on the next one.
-	if (bMapOver && Winner >= 0) {
-		Default.CurrentDefender = 1 - Winner;
+	if (Cmd == "START") {
+		if (bMatchMode) {
+			P.ClientMessage("A match is already running. 'mutate match end' ends it.");
+			return;
+		}
+		if (bTournament == false || IsPreMatch() == false) {
+			P.ClientMessage("A match can only start before the game starts, with tournament mode on.");
+			return;
+		}
+		if (int(Rest) > 0)
+			MatchMaps = int(Rest);
+		bMatchMode = true;
+		MapsLeft = Max(1, MatchMaps);
+		MatchScore[0] = 0;
+		MatchScore[1] = 0;
+		MatchResults = "";
+		PauseTimeLeft[0] = MaxPauseTime;
+		PauseTimeLeft[1] = MaxPauseTime;
+		EmptySeconds = 0;
+		MatchServerName = GameReplicationInfo.ServerName;
+		ShowMatch();
+		SaveMatch();
+		BroadcastMessage("Match started:"@TeamNameRed@"vs"@TeamNameBlue$","@MapsLeft@"map(s). Team changes are off.", true);
+	} else if (Cmd == "END") {
+		EndMatch("The admin ended the match.");
+	} else if (Cmd == "VOID") {
+		i = TeamFromName(Rest);
+		if (bMatchMode == false || i < 0 || MatchScore[i] <= 0) {
+			P.ClientMessage("Usage: mutate match void red|blue (takes away that team's last map win).");
+			return;
+		}
+		MatchScore[i]--;
+		MapsLeft++;
+		ShowMatch();
+		SaveMatch();
+		BroadcastMessage("A map win of"@Teams[i].TeamName@"was voided:"@ScoreLine()$","@MapsLeft@"map(s) left.", true);
+	} else if (Cmd == "NAMES") {
+		i = InStr(Rest, " ");
+		if (i <= 0) {
+			P.ClientMessage("Usage: mutate match names <red name> <blue name>");
+			return;
+		}
+		TeamNameRed = Left(Rest, i);
+		TeamNameBlue = TrimSpaces(Mid(Rest, i + 1));
+		ShowMatch();
+		SaveMatch();
+		P.ClientMessage("Team names:"@TeamNameRed@"and"@TeamNameBlue$".");
+	} else if (Cmd == "MAPS") {
+		if (int(Rest) <= 0) {
+			P.ClientMessage("Usage: mutate match maps <number of maps>");
+			return;
+		}
+		MatchMaps = int(Rest);
+		SaveMatch();
+		P.ClientMessage("A match runs"@MatchMaps@"map(s).");
+	} else if (Cmd == "PASSWORD") {
+		i = InStr(Rest, " ");
+		if (i < 0) {
+			Cmd = Caps(Rest);
+			Rest = "";
+		} else {
+			Cmd = Caps(Left(Rest, i));
+			Rest = TrimSpaces(Mid(Rest, i + 1));
+		}
+		if (Cmd == "RED")
+			MatchPasswordRed = Rest;
+		else if (Cmd == "BLUE")
+			MatchPasswordBlue = Rest;
+		else if (Cmd == "SPEC")
+			MatchPasswordSpec = Rest;
+		else {
+			P.ClientMessage("Usage: mutate match password red|blue|spec [password] (no password clears it)");
+			return;
+		}
+		SaveMatch();
+		P.ClientMessage("Password for"@Cmd@"set.");
+	} else {
+		P.ClientMessage("mutate match [score|start [maps]|end|void red|blue|names <red> <blue>|maps <n>|password red|blue|spec [pw]]");
+	}
+}
+
+function ShowStatus(PlayerPawn P)
+{
+	if (bMatchMode == false) {
+		P.ClientMessage("No match running.");
+		return;
+	}
+	P.ClientMessage("Match:"@ScoreLine()$","@MapsLeft@"map(s) left.");
+	if (MatchResults != "")
+		P.ClientMessage("Maps:"@Left(MatchResults, Len(MatchResults) - 2));
+	P.ClientMessage("Pause time left:"@Teams[0].TeamName@PauseTimeLeft[0]$"s,"@Teams[1].TeamName@PauseTimeLeft[1]$"s.");
+}
+
+function int TeamFromName(string S)
+{
+	if (S ~= "red" || S ~= TeamNameRed)
+		return 0;
+	if (S ~= "blue" || S ~= TeamNameBlue)
+		return 1;
+	return -1;
+}
+
+function string TrimSpaces(string S)
+{
+	while (Left(S, 1) == " ")
+		S = Mid(S, 1);
+	while (Right(S, 1) == " ")
+		S = Left(S, Len(S) - 1);
+	return S;
+}
+
+// During a match with team passwords set, the password picks the team.
+function bool TeamPasswords()
+{
+	return bMatchMode && MatchPasswordRed != "" && MatchPasswordBlue != "";
+}
+
+// The stock checks run first (a full server, an IP ban, the game password). During a match
+// a team password (or the spectator password, for spectators) replaces the game password.
+event PreLogin(string Options, string Address, out string Error, out string FailCode)
+{
+	local string Password;
+	local bool bSpectator;
+
+	Super.PreLogin(Options, Address, Error, FailCode);
+	if (TeamPasswords() == false || (Error != "" && Error != NeedPassword && Error != WrongPassword))
+		return;
+
+	Password = ParseOption(Options, "Password");
+	bSpectator = InStr(Caps(ParseOption(Options, "OverrideClass")), "SPECTATOR") >= 0;
+	if (bSpectator && MatchPasswordSpec == "")
+		return;
+	if (Password ~= MatchPasswordRed || Password ~= MatchPasswordBlue || (bSpectator && Password ~= MatchPasswordSpec)) {
+		Error = "";
+		FailCode = "";
+		return;
+	}
+	Error = "Match in progress: a team password is needed.";
+	if (Password == "")
+		FailCode = "NEEDPW";
+	else
+		FailCode = "WRONGPW";
+}
+
+event PlayerPawn Login(string Portal, string Options, out string Error, class<PlayerPawn> SpawnClass)
+{
+	local PlayerPawn P;
+	local string Password;
+	local int T;
+
+	P = Super.Login(Portal, Options, Error, SpawnClass);
+	if (P == None || TeamPasswords() == false || P.IsA('Spectator') || P.PlayerReplicationInfo == None)
+		return P;
+	Password = ParseOption(Options, "Password");
+	if (Password ~= MatchPasswordRed)
+		T = 0;
+	else if (Password ~= MatchPasswordBlue)
+		T = 1;
+	else
+		return P;
+	if (P.PlayerReplicationInfo.Team != T) {
+		bAllowTeamChange = true;
+		ChangeTeam(P, T);
+	}
+	return P;
+}
+
+// Runs when the map changes, from RestartGame or a map vote. Stock sets team 0 to defend.
+static function ResetGame()
+{
+	Super.ResetGame();
+	if (Default.NextDefender >= 0) {
+		Default.CurrentDefender = Default.NextDefender;
+		Default.NextDefender = -1;
 		StaticSaveConfig();
 	}
+}
+
+// Seconds of spawn protection for a player who just spawned.
+function float SpawnProtectionFor(Pawn P)
+{
+	local PlayerStart S, Start;
+	local string Map, Side, Tag, E, Entry, EMap, ESide, ETag;
+	local float Seconds, Dist, Best;
+	local bool bTagged;
+	local int i, j;
+
+	if (Attacker != None && P.PlayerReplicationInfo.Team == Attacker.TeamIndex) {
+		Side = "A";
+		Seconds = AttackerSpawnProtection;
+	} else {
+		Side = "D";
+		Seconds = DefenderSpawnProtection;
+	}
+
+	// The spawn point the player stands on names the spawn stage.
+	foreach RadiusActors(class'PlayerStart', S, 200, P.Location) {
+		Dist = VSize(S.Location - P.Location);
+		if (Start == None || Dist < Best) {
+			Start = S;
+			Best = Dist;
+		}
+	}
+	if (Start != None)
+		Tag = string(Start.Tag);
+
+	Map = Left(string(Level), InStr(string(Level), "."));
+	for (i = 0; i < ArrayCount(ProtectionOverrides); i++) {
+		Entry = ProtectionOverrides[i];
+		j = InStr(Entry, ";");
+		if (j < 0)
+			continue;
+		EMap = Left(Entry, j);
+		E = Mid(Entry, j + 1);
+		j = InStr(E, ";");
+		if (j < 0)
+			continue;
+		ESide = Left(E, j);
+		E = Mid(E, j + 1);
+		j = InStr(E, ";");
+		ETag = "";
+		if (j >= 0) {
+			ETag = Mid(E, j + 1);
+			E = Left(E, j);
+		}
+		if (!(ESide ~= Side))
+			continue;
+		if (Right(EMap, 1) == "*") {
+			if (!(Left(Map, Len(EMap) - 1) ~= Left(EMap, Len(EMap) - 1)))
+				continue;
+		} else if (!(Map ~= EMap)) {
+			continue;
+		}
+		if (ETag == "" || ETag == "*") {
+			if (bTagged == false)
+				Seconds = float(E);
+		} else if (ETag ~= Tag) {
+			Seconds = float(E);
+			bTagged = true;
+		}
+	}
+	return Seconds;
 }
 
 function bool IsPreMatch()
@@ -439,5 +889,39 @@ defaultproperties
 	TeamBalanceDelay=60
 	AttackerSpawnProtection=4.0
 	DefenderSpawnProtection=2.0
+	NextDefender=-1
+	MaxPauseTime=180
+	PauseWarningTime=5
+	PauseTimeLeft(0)=180
+	PauseTimeLeft(1)=180
+	TeamNameRed="Red"
+	TeamNameBlue="Blue"
+	MatchMaps=1
+	bScoreInServerName=True
+	// League Assault's ESP list (github.com/Sizzl/ESP, MIT License, Copyright (c) 2021 Sizzl).
+	ProtectionOverrides(0)="AS-Bridge*;D;2;PlayerStart"
+	ProtectionOverrides(1)="AS-Bridge*;A;4;sp2"
+	ProtectionOverrides(2)="AS-Bridge*;A;4;sp3"
+	ProtectionOverrides(3)="AS-DesertStorm;A;3;at5"
+	ProtectionOverrides(4)="AS-DesertStorm;A;4;at1"
+	ProtectionOverrides(5)="AS-DesertStorm;D;2;def3"
+	ProtectionOverrides(6)="AS-Asthenosphere*;A;4;"
+	ProtectionOverrides(7)="AS-Asthenosphere*;D;2;startspawn"
+	ProtectionOverrides(8)="AS-Asthenosphere*;D;2;spawn2"
+	ProtectionOverrides(9)="AS-Ballistic*;D;2;startspawn"
+	ProtectionOverrides(10)="AS-Ballistic*;A;3;secspawn"
+	ProtectionOverrides(11)="AS-Ballistic*;A;3;thspawn"
+	ProtectionOverrides(12)="AS-GolgothaAL;D;2;def1"
+	ProtectionOverrides(13)="AS-GolgothaAL;D;2;def2"
+	ProtectionOverrides(14)="AS-GolgothaAL;A;3;at3"
+	ProtectionOverrides(15)="AS-GolgothaAL;A;4;at4"
+	ProtectionOverrides(16)="AS-GolgothaAL;A;4;at5"
+	ProtectionOverrides(17)="AS-GolgothaAL;A;4;at6"
+	ProtectionOverrides(18)="AS-Riverbed]l[*;D;2;def3"
+	ProtectionOverrides(19)="AS-Riverbed]l[*;D;2;def5"
+	ProtectionOverrides(20)="AS-Riverbed]l[*;A;4;at1"
+	ProtectionOverrides(21)="AS-Riverbed]l[*;A;3;at6"
+	ProtectionOverrides(22)="AS-GekokujouAL][*;A;3;PlayerStart"
+	ProtectionOverrides(23)="AS-TheDungeon]l[AL;D;2;"
 	GameName="NewAssault"
 }
