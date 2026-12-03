@@ -847,6 +847,24 @@ function ScoreKill(Pawn Killer, Pawn Other)
 	MoveIfUnbalanced(Other);
 }
 
+// Every player gets the extended HUD's data from the moment they join.
+event PostLogin(PlayerPawn NewPlayer)
+{
+	Super.PostLogin(NewPlayer);
+	GiveHUDInfo(NewPlayer);
+}
+
+function GiveHUDInfo(PlayerPawn P)
+{
+	local NewAssaultHUDInfo Info;
+
+	if (P == None || P.IsA('Spectator'))
+		return;
+	foreach P.ChildActors(class'NewAssaultHUDInfo', Info)
+		return;
+	Spawn(class'NewAssaultHUDInfo', P);
+}
+
 // Drops one piece of armour for a teammate. Kind 1 thigh pads, 2 body armour, 3 shield belt, other: the first one found.
 function ThrowArmor(Pawn P, int Kind)
 {

@@ -50,7 +50,6 @@ function ModifyPlayer(Pawn Other)
 {
 	local NewAssault G;
 	local NewAssaultSpawnProtection SP;
-	local NewAssaultHUDInfo Info;
 	local float Seconds;
 
 	G = NewAssault(Level.Game);
@@ -60,13 +59,7 @@ function ModifyPlayer(Pawn Other)
 		Seconds = G.SpawnProtectionFor(Other);
 		if (Seconds > 0)
 			Spawn(class'NewAssaultSpawnProtection', Other).Start(Seconds, G.bProtectedNoBlock);
-		if (PlayerPawn(Other) != None) {
-			Info = None;
-			foreach Other.ChildActors(class'NewAssaultHUDInfo', Info)
-				break;
-			if (Info == None)
-				Spawn(class'NewAssaultHUDInfo', Other);
-		}
+		G.GiveHUDInfo(PlayerPawn(Other));
 	}
 
 	Super.ModifyPlayer(Other);
