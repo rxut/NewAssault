@@ -1,6 +1,7 @@
 // What the extended HUD shows one player: the objectives, each teammate's health, armour,
 // weapon and ammo, and the match score. Only its owner receives it, so nobody learns
 // anything about the other team. "mutate hud" switches the extended HUD on and off.
+// It also holds the player's choice for the objective flags ("mutate forts").
 class NewAssaultHUDInfo extends ReplicationInfo
 	config(User);
 
@@ -8,6 +9,8 @@ const MAX_MATES = 15;
 const MAX_OBJECTIVES = 16;
 
 var config bool bShowExtendedHUD;
+// Flags on the objectives still open: 0 off, 1 in the world, 2 also through walls, 3 big and through walls.
+var config byte FortMode;
 
 var PlayerReplicationInfo Mate[15];
 var int MateHealth[15];
@@ -29,7 +32,7 @@ replication
 		Mate, MateHealth, MateArmour, MateWeapon, MateAmmo,
 		ObjectiveName, ObjectiveDone, MatchLine;
 	reliable if (Role == ROLE_Authority)
-		ClientToggle;
+		ClientToggle, ClientSetFortMode;
 }
 
 function PostBeginPlay()
@@ -121,6 +124,24 @@ simulated function ClientToggle()
 			PlayerPawn(Owner).ClientMessage("Extended HUD on. 'mutate hud' turns it off.");
 		else
 			PlayerPawn(Owner).ClientMessage("Extended HUD off. 'mutate hud' turns it on.");
+	}
+}
+
+// M below 0 goes to the next mode.
+simulated function ClientSetFortMode(int M)
+{
+	if (M < 0)
+		FortMode = (FortMode + 1) % 4;
+	else
+		FortMode = Min(M, 3);
+	SaveConfig();
+	if (PlayerPawn(Owner) == None)
+		return;
+	switch (FortMode) {
+	case 0: PlayerPawn(Owner).ClientMessage("Objective flags off. 'mutate forts' changes it."); break;
+	case 1: PlayerPawn(Owner).ClientMessage("Objective flags on. 'mutate forts' changes it."); break;
+	case 2: PlayerPawn(Owner).ClientMessage("Objective flags on and seen through walls. 'mutate forts' changes it."); break;
+	case 3: PlayerPawn(Owner).ClientMessage("Big objective flags seen through walls. 'mutate forts' changes it."); break;
 	}
 }
 

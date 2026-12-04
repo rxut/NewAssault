@@ -10,6 +10,7 @@ Stock Assault for Unreal Tournament plus the gameplay League Assault servers pla
 * **Team pauses.** `mutate pause` pauses the game after a 5 second warning. Each team has 3 minutes of pause time. The team that paused types `mutate cancelpause` to resume. The game also resumes by itself once that team's time is used up. An admin can end any pause. InstaGib+'s own pause when a player drops still works next to it.
 * **Match mode.** An admin runs a match over several maps with team names, a score that carries from map to map and a password for each team. A player who joins with the red or blue password lands on that team. Team changes are off during a match. The score shows in the server name and in the extended HUD. A match ends after its last map, when an admin ends it, or after the server has been empty for 5 minutes.
 * **Extended HUD.** On the left of the screen: the match score, the objectives with the ones already done in green, and each teammate's health, armour, weapon, ammo and location. Nobody gets this information about the other team. `mutate hud` switches it off and on. The game remembers the choice.
+* **Objective flags.** `mutate forts` puts a flag on every objective that is still open. Each use moves to the next choice: off, in the world, also through walls, then big and through walls. `mutate forts 0` to `3` picks one. The flags start off. A flag goes away when its objective is done. The game remembers the choice.
 * **Spawn points.** A player spawns at a random start of their side. It's never the start used last and never one somebody stands on.
 * **Starting weapons.** Hammer and two Enforcers.
 * **Who defends.** Part 1 starts with the team set in `CurrentDefender` defending. The team that wins a map attacks first on the next one.
@@ -75,8 +76,8 @@ Set a time to 0 to turn spawn protection off for that side. Each `ProtectionOver
 * `Classes/NewAssaultMutator.uc` handles the `mutate` commands and starts spawn protection for each new spawn.
 * `Classes/NewAssaultSpawnProtection.uc` is the spawn protection a player carries after spawning.
 * `Classes/NewAssaultPause.uc` runs the team pauses.
-* `Classes/NewAssaultHUDInfo.uc` collects what the extended HUD shows one player and sends it only to that player.
-* `Classes/NewAssaultHUDOverlay.uc` draws the extended HUD on the player's screen.
+* `Classes/NewAssaultHUDInfo.uc` collects what the extended HUD shows one player and sends it only to that player. It also keeps the player's choice for the objective flags.
+* `Classes/NewAssaultHUDOverlay.uc` draws the extended HUD and the objective flags on the player's screen.
 * `Classes/NewAssaultMapFixes.uc` holds the map fixes. It runs once when a map loads.
 * `build.sh` compiles the package on a Mac.
 
@@ -94,7 +95,7 @@ Preferences=(Caption="NewAssault",Parent="Game Types",Class=NewAssault_v1.NewAss
 
 ## Credits
 
-The map fixes, spawn protection, spawn points, starting weapons, team switching, who defends next, team pauses, match mode and the extended HUD follow League Assault by the utassault.net team (github.com/Sizzl/LeagueAssault, Apache License 2.0). The spawn protection list per map comes from ESP (github.com/Sizzl/ESP, MIT License, Copyright (c) 2021 Sizzl).
+The map fixes, spawn protection, spawn points, starting weapons, team switching, who defends next, team pauses, match mode and the extended HUD follow League Assault by the utassault.net team (github.com/Sizzl/LeagueAssault, Apache License 2.0). The spawn protection list per map comes from ESP (github.com/Sizzl/ESP, MIT License, Copyright (c) 2021 Sizzl). The objective flags work like the Show FortStandards option of League Assault 1.40 and use their own code.
 
 ## License
 

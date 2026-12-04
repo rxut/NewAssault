@@ -1,6 +1,7 @@
 // NewAssault's console commands and spawn protection.
 // "mutate throwarmor [1|2|3]" (also "throwarmour"), "mutate changeteams",
-// "mutate pause", "mutate cancelpause", "mutate match ...", "mutate hud".
+// "mutate pause", "mutate cancelpause", "mutate match ...", "mutate hud",
+// "mutate forts [0|1|2|3]".
 class NewAssaultMutator extends Mutator;
 
 function PostBeginPlay()
@@ -31,6 +32,8 @@ function Mutate(string MutateString, PlayerPawn Sender)
 			G.MatchCommand(Sender, Mid(MutateString, 5));
 		else if (Cmd == "HUD")
 			ToggleHUD(Sender);
+		else if (Cmd == "FORTS" || Left(Cmd, 6) == "FORTS ")
+			SetForts(Sender, Mid(Cmd, 6));
 	}
 
 	Super.Mutate(MutateString, Sender);
@@ -44,6 +47,21 @@ function ToggleHUD(PlayerPawn P)
 		return;
 	foreach P.ChildActors(class'NewAssaultHUDInfo', Info)
 		Info.ClientToggle();
+}
+
+// No number goes to the next mode.
+function SetForts(PlayerPawn P, string Arg)
+{
+	local NewAssaultHUDInfo Info;
+	local int M;
+
+	if (P == None)
+		return;
+	M = -1;
+	if (Arg != "")
+		M = Clamp(int(Arg), 0, 3);
+	foreach P.ChildActors(class'NewAssaultHUDInfo', Info)
+		Info.ClientSetFortMode(M);
 }
 
 function ModifyPlayer(Pawn Other)
