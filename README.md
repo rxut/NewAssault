@@ -10,9 +10,9 @@ Stock Assault for Unreal Tournament plus the gameplay League Assault servers pla
 * **Team pauses.** `mutate pause` pauses the game after a 5 second warning. Each team has 3 minutes of pause time. The team that paused types `mutate cancelpause` to resume. The game also resumes by itself once that team's time is used up. An admin can end any pause. InstaGib+'s own pause when a player drops still works next to it.
 * **Match mode.** An admin runs a match over several maps with team names, a score that carries from map to map and a password for each team. A player who joins with the red or blue password lands on that team. Team changes are off during a match. The score shows in the server name and in the extended HUD. A match ends after its last map, when an admin ends it, or after the server has been empty for 5 minutes.
 * **Extended HUD.** On the left of the screen: the match score, the objectives with the ones already done in green, and each teammate's health, armour, weapon, ammo and location. Nobody gets this information about the other team. `mutate hud` switches it off and on. The game remembers the choice.
-* **Objective flags.** `mutate forts` puts a flag on every objective that is still open. Each use moves to the next choice: off, in the world, also through walls, then big and through walls. `mutate forts 0` to `3` picks one. The flags start off. A flag goes away when its objective is done. The game remembers the choice.
-* **NewAssault window.** `!assault` in chat (or `mutate assault`, for a key bind) opens a small window with the objective flags, the extended HUD switch and chat mute. Nobody else sees the `!assault` line.
-* **Chat mute.** In the NewAssault window a player can mute the chat of the other team or of everyone else. The server stops sending them those lines. Their own lines and server messages always show. Spoken messages are not muted. The game remembers the choice and says so at the start of each map while it is on.
+* **Show FortStandards.** A flag on every objective that is still open. The choices are Off, On (Eavy mode) in the world, Always On Top through walls, and Huge (UtoaP mode), big and through walls. Set it in the NewAssault window, or with `mutate forts` (next choice) and `mutate forts 0` to `3`. The flags start off. A flag goes away when its objective is done. The game remembers the choice.
+* **NewAssault window.** `!assault` in chat (or `mutate assault`, for a key bind) opens a small window with Show FortStandards, the extended HUD switch and Mute Mode. Nobody else sees the `!assault` line.
+* **Mute Mode.** In the NewAssault window a player can pick Mute Enemy Messages or Mute ALL Messages. The server stops sending them those lines. The scoreboard shows MUTE ENEMY or MUTE ALL in red under that player's ping, so everyone knows. Their own lines and server messages always show. Spoken messages are not muted. The game remembers the choice and says so at the start of each map while it is on.
 * **Spawn points.** A player spawns at a random start of their side. It's never the start used last and never one somebody stands on.
 * **Starting weapons.** Hammer and two Enforcers.
 * **Who defends.** Part 1 starts with the team set in `CurrentDefender` defending. The team that wins a map attacks first on the next one.
@@ -81,6 +81,7 @@ Set a time to 0 to turn spawn protection off for that side. Each `ProtectionOver
 * `Classes/NewAssaultHUDInfo.uc` collects what the extended HUD shows one player and sends it only to that player. It also keeps the player's choice for the objective flags.
 * `Classes/NewAssaultHUDOverlay.uc` draws the extended HUD and the objective flags on the player's screen.
 * `Classes/NewAssaultMenu.uc` and `Classes/NewAssaultMenuClient.uc` are the NewAssault window.
+* `Classes/NewAssaultScoreBoard.uc` is the stock Assault scoreboard with the mute tag. `Classes/NewAssaultMuteList.uc` tells every player who has muted chat.
 * `Classes/NewAssaultMapFixes.uc` holds the map fixes. It runs once when a map loads.
 * `build.sh` compiles the package on a Mac.
 

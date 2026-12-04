@@ -146,10 +146,10 @@ simulated function ClientSetFortMode(int M)
 	if (PlayerPawn(Owner) == None)
 		return;
 	switch (FortMode) {
-	case 0: PlayerPawn(Owner).ClientMessage("Objective flags off. 'mutate forts' changes it."); break;
-	case 1: PlayerPawn(Owner).ClientMessage("Objective flags on. 'mutate forts' changes it."); break;
-	case 2: PlayerPawn(Owner).ClientMessage("Objective flags on and seen through walls. 'mutate forts' changes it."); break;
-	case 3: PlayerPawn(Owner).ClientMessage("Big objective flags seen through walls. 'mutate forts' changes it."); break;
+	case 0: PlayerPawn(Owner).ClientMessage("Show FortStandards: Off. '!assault' changes it."); break;
+	case 1: PlayerPawn(Owner).ClientMessage("Show FortStandards: On (Eavy mode). '!assault' changes it."); break;
+	case 2: PlayerPawn(Owner).ClientMessage("Show FortStandards: Always On Top. '!assault' changes it."); break;
+	case 3: PlayerPawn(Owner).ClientMessage("Show FortStandards: Huge (UtoaP mode). '!assault' changes it."); break;
 	}
 }
 
@@ -161,15 +161,20 @@ simulated function SetMute(int M)
 	if (PlayerPawn(Owner) == None)
 		return;
 	switch (MuteMode) {
-	case 0: PlayerPawn(Owner).ClientMessage("Chat from all players shows."); break;
-	case 1: PlayerPawn(Owner).ClientMessage("Chat from the other team is muted. '!assault' changes it."); break;
-	case 2: PlayerPawn(Owner).ClientMessage("Chat from all other players is muted. '!assault' changes it."); break;
+	case 0: PlayerPawn(Owner).ClientMessage("Mute Mode: No Mute."); break;
+	case 1: PlayerPawn(Owner).ClientMessage("Mute Mode: Mute Enemy Messages. '!assault' changes it."); break;
+	case 2: PlayerPawn(Owner).ClientMessage("Mute Mode: Mute ALL Messages. '!assault' changes it."); break;
 	}
 }
 
 function ServerSetMute(byte M)
 {
+	local NewAssaultMuteList L;
+
 	MuteMode = Min(M, 2);
+	if (Pawn(Owner) != None)
+		foreach AllActors(class'NewAssaultMuteList', L)
+			L.Set(Pawn(Owner).PlayerReplicationInfo, MuteMode);
 }
 
 simulated function ClientOpenMenu()

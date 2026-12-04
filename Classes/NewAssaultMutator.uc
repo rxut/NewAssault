@@ -10,6 +10,7 @@ function PostBeginPlay()
 	Super.PostBeginPlay();
 	Level.Game.RegisterDamageMutator(self);
 	Level.Game.RegisterMessageMutator(self);
+	Spawn(class'NewAssaultMuteList');
 }
 
 function Mutate(string MutateString, PlayerPawn Sender)

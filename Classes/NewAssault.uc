@@ -901,6 +901,7 @@ function DropArmor(Pawn P, Inventory Inv)
 
 defaultproperties
 {
+	ScoreBoardType=Class'NewAssaultScoreBoard'
 	bNoSuicidePenalties=True
 	bStandardise=True
 	bTeamBalance=True

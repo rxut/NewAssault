@@ -11,25 +11,25 @@ function Created()
 	Super.Created();
 
 	FortCombo = UWindowComboControl(CreateControl(class'UWindowComboControl', 10, 10, WinWidth - 20, 1));
-	FortCombo.SetText("Objective flags");
+	FortCombo.SetText("Show FortStandards");
 	FortCombo.SetEditable(false);
-	FortCombo.EditBoxWidth = 120;
+	FortCombo.EditBoxWidth = 140;
 	FortCombo.AddItem("Off");
-	FortCombo.AddItem("In the world");
-	FortCombo.AddItem("Through walls");
-	FortCombo.AddItem("Big through walls");
+	FortCombo.AddItem("On (Eavy mode)");
+	FortCombo.AddItem("Always On Top");
+	FortCombo.AddItem("Huge (UtoaP mode)");
 
 	HUDCheck = UWindowCheckbox(CreateControl(class'UWindowCheckbox', 10, 34, WinWidth - 20, 1));
 	HUDCheck.SetText("Extended HUD");
 	HUDCheck.Align = TA_Left;
 
 	MuteCombo = UWindowComboControl(CreateControl(class'UWindowComboControl', 10, 58, WinWidth - 20, 1));
-	MuteCombo.SetText("Mute chat");
+	MuteCombo.SetText("Mute Mode");
 	MuteCombo.SetEditable(false);
-	MuteCombo.EditBoxWidth = 120;
-	MuteCombo.AddItem("Nobody");
-	MuteCombo.AddItem("Other team");
-	MuteCombo.AddItem("Everyone");
+	MuteCombo.EditBoxWidth = 140;
+	MuteCombo.AddItem("No Mute");
+	MuteCombo.AddItem("Mute Enemy Messages");
+	MuteCombo.AddItem("Mute ALL Messages");
 }
 
 // Looked up each time: a window outlives the map, the info does not.
