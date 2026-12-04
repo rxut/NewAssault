@@ -22,6 +22,7 @@ Stock Assault for Unreal Tournament plus the gameplay League Assault servers pla
 * **Switching teams.** `mutate changeteams` moves you between attackers and defenders. The server takes it at most once every 2 seconds. Your shots still in flight are removed when you switch.
 * **Throwing armour to a teammate.** `mutate throwarmor` drops the first armour you carry. `mutate throwarmor 1` drops thigh pads, `2` body armour and `3` a shield belt. `throwarmour` works too. To bind it to G type `set input G mutate throwarmor` in the console.
 * **Map fixes.** Crushing movers, objective names and order, spawn points, pickups and cannons on Frigate, Rook, Overlord, Mazon, HiSpeed, Lavafort][, Bridge, Ballistic, Asthenosphere, OceanFloor, OceanFloorAL, RiverbedAL, Riverbed]l[AL, GuardiaAL, GolgothaAL and AutoRIP. On every map players can't open movers by grabbing them. Objectives that only an event completes no longer stop shots.
+* **More map fixes from MapFixesLA.** Ballistic's team teleporter turns off again, and invisible walls close gaps at the warehouse pillars, the arch and the loading bay pillar tops. Desolate][ gets solid pipe columns and an invisible floor piece. GolgothaAL pushes players off the blood wall in the dungeons, and players in two outside spots show for everyone who can see them. Overlord's beach walls are high enough that nobody gets over them. Walls and resized pieces are the same on the server and on every player's machine.
 
 Everything else is stock Assault: two parts, the attackers' time to beat, objectives, end cameras.
 
@@ -82,7 +83,7 @@ Set a time to 0 to turn spawn protection off for that side. Each `ProtectionOver
 * `Classes/NewAssaultHUDOverlay.uc` draws the extended HUD and the objective flags on the player's screen.
 * `Classes/NewAssaultMenu.uc` and `Classes/NewAssaultMenuClient.uc` are the NewAssault window.
 * `Classes/NewAssaultScoreBoard.uc` is the stock Assault scoreboard with the mute tag. `Classes/NewAssaultMuteList.uc` tells every player who has muted chat.
-* `Classes/NewAssaultMapFixes.uc` holds the map fixes. It runs once when a map loads.
+* `Classes/NewAssaultMapFixes.uc` holds the map fixes. It runs once when a map loads. `NewAssaultBlocker.uc`, `NewAssaultMapCollision.uc` and `NewAssaultRelevancyTrigger.uc` are the pieces it places.
 * `build.sh` compiles the package on a Mac.
 
 ## Building
@@ -99,8 +100,8 @@ Preferences=(Caption="NewAssault",Parent="Game Types",Class=NewAssault_v1.NewAss
 
 ## Credits
 
-The map fixes, spawn protection, spawn points, starting weapons, team switching, who defends next, team pauses, match mode and the extended HUD follow League Assault by the utassault.net team (github.com/Sizzl/LeagueAssault, Apache License 2.0). The spawn protection list per map comes from ESP (github.com/Sizzl/ESP, MIT License, Copyright (c) 2021 Sizzl). The objective flags and chat mute work like the Show FortStandards and Mute Mode options of League Assault 1.40 and use their own code.
+The map fixes, spawn protection, spawn points, starting weapons, team switching, who defends next, team pauses, match mode and the extended HUD follow League Assault by the utassault.net team (github.com/Sizzl/LeagueAssault, Apache License 2.0). The spawn protection list per map comes from ESP (github.com/Sizzl/ESP, MIT License, Copyright (c) 2021 Sizzl). The fixes for Ballistic, Desolate][, GolgothaAL and Overlord's beach walls come from MapFixesLA by timo and cratos of utassault.net (github.com/Sizzl/MapFixesLA, MIT License, Copyright (c) 2020 Sizzl). The objective flags and chat mute work like the Show FortStandards and Mute Mode options of League Assault 1.40 and use their own code.
 
 ## License
 
-NewAssault is released under the GNU General Public License v3.0. See `LICENSE`. The parts that follow League Assault come from code under the Apache License 2.0. The ESP list comes from code under the MIT License.
+NewAssault is released under the GNU General Public License v3.0. See `LICENSE`. The parts that follow League Assault come from code under the Apache License 2.0. The ESP list and the MapFixesLA fixes come from code under the MIT License.

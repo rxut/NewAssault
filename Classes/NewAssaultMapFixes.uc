@@ -1,6 +1,7 @@
 // Map fixes League Assault servers play with: crushing movers, objective names and order,
 // starts, pickups and cannons on 15 Assault maps, plus two fixes for every map.
 // Ported from League Assault's ServerSideModule (github.com/Sizzl/LeagueAssault, Apache License 2.0).
+// Plus MapFixesLA's fixes for AS-Ballistic, AS-Desolate][, AS-GolgothaAL and AS-Overlord.
 class NewAssaultMapFixes extends Info;
 
 function Apply(NewAssault G)
@@ -238,8 +239,86 @@ function Apply(NewAssault G)
 		}
 	}
 
+	ApplyMapFixesLA(Map);
+
 	Log("Map fixes applied for"@Map, 'NewAssault');
 	Destroy();
+}
+
+// The fixes MapFixesLA turns on by default for maps on the servers (github.com/Sizzl/MapFixesLA,
+// MIT License, Copyright (c) 2020 Sizzl, by timo and cratos at utassault.net).
+function ApplyMapFixesLA(string Map)
+{
+	local Dispatcher D;
+	local Kicker K;
+	local int i;
+
+	if (Map ~= "AS-Ballistic") {
+		// The teleporter dispatcher turned on "teamtele" and then a misspelled event,
+		// so the teleporter never turned off again.
+		foreach AllActors(class'Dispatcher', D)
+			if (D.Tag == 'latchtele')
+				D.OutEvents[1] = 'teamtele';
+		// Walls around two warehouse pillars, the arch between them and the pillar tops in the loading bay.
+		Block(vect(-1202,-5670,-784), 55, 500); Block(vect(-1165,-5642,-784), 20, 500);
+		Block(vect(-1239,-5642,-784), 20, 500); Block(vect(-1220,-5645,-784), 20, 500);
+		Block(vect(-1186,-5645,-784), 20, 500);
+		Block(vect(-785,-5670,-784), 55, 500); Block(vect(-749,-5642,-784), 20, 500);
+		Block(vect(-823,-5642,-784), 20, 500); Block(vect(-805,-5645,-784), 20, 500);
+		Block(vect(-770,-5645,-784), 20, 500);
+		Block(vect(-999,-5651,-384), 95, 100); Block(vect(-858,-5651,-384), 95, 100);
+		Block(vect(-1130,-5651,-384), 95, 100); Block(vect(-785,-5693,-784), 55, 500);
+		Block(vect(-747,-5728,-784), 20, 500); Block(vect(-817,-5728,-784), 20, 500);
+		Block(vect(-2292,-2890,-435), 20, 50); Block(vect(-2292,-2855,-435), 20, 50);
+		Block(vect(-2292,-2700,-435), 20, 50); Block(vect(-2292,-2665,-435), 20, 50);
+		Block(vect(-2292,-2505,-435), 20, 50); Block(vect(-2292,-2470,-435), 20, 50);
+		Block(vect(-2415,-2346,-435), 20, 50); Block(vect(-2450,-2346,-435), 20, 50);
+		Block(vect(-2610,-2346,-435), 20, 50); Block(vect(-2645,-2346,-435), 20, 50);
+		Block(vect(-2805,-2346,-435), 20, 50); Block(vect(-2840,-2346,-435), 20, 50);
+	}
+	else if (Map ~= "AS-Desolate][") {
+		Block(vect(-1673.08,2372.74,-894.18), 1400, 10);
+		Spawn(class'NewAssaultMapCollision');
+	}
+	else if (Map ~= "AS-GolgothaAL") {
+		// Two spots where a player didn't show for players who could see them.
+		Spawn(class'NewAssaultRelevancyTrigger',,, vect(-1120,-4960,-1312)).SetCollisionSize(600, 200);
+		Spawn(class'NewAssaultRelevancyTrigger',,, vect(-960,-5904,-1312)).SetCollisionSize(600, 200);
+		// Pushers along the blood wall in the dungeons, so nobody stands on it.
+		// InstaGib+ gives each player a local copy of every pusher for prediction, so the
+		// server's own stays on the server: both would push on the player's machine.
+		for (i = 0; i < 8; i++) {
+			K = Spawn(class'Kicker',,, vect(0,-2950,-1949) + vect(1,0,0) * KickerX(i));
+			K.SetCollisionSize(150, 20);
+			K.KickVelocity = vect(150,150,-80);
+			K.RemoteRole = ROLE_None;
+		}
+	}
+	else if (Map ~= "AS-Overlord")
+		Spawn(class'NewAssaultMapCollision');
+}
+
+function float KickerX(int i)
+{
+	switch (i) {
+	case 0: return -2561;
+	case 1: return -2849;
+	case 2: return -2273;
+	case 3: return -2041;
+	case 4: return -1817;
+	case 5: return -1537;
+	case 6: return -1249;
+	}
+	return -945;
+}
+
+function Block(vector Where, float Radius, float Height)
+{
+	local NewAssaultBlocker B;
+
+	B = Spawn(class'NewAssaultBlocker',,, Where);
+	if (B != None)
+		B.SetCollisionSize(Radius, Height);
 }
 
 // The engine keeps spawn points (they can't be destroyed), so those are switched off.
