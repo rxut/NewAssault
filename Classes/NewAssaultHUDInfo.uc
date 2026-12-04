@@ -1,7 +1,8 @@
 // What the extended HUD shows one player: the objectives, each teammate's health, armour,
 // weapon and ammo, and the match score. Only its owner receives it, so nobody learns
 // anything about the other team. "mutate hud" switches the extended HUD on and off.
-// It also holds the player's choice for the objective flags ("mutate forts").
+// It also holds the player's choice for the objective flags ("mutate forts") and for chat
+// mute, and opens the NewAssault window ("!assault").
 class NewAssaultHUDInfo extends ReplicationInfo
 	config(User);
 
@@ -11,6 +12,11 @@ const MAX_OBJECTIVES = 16;
 var config bool bShowExtendedHUD;
 // Flags on the objectives still open: 0 off, 1 in the world, 2 also through walls, 3 big and through walls.
 var config byte FortMode;
+// Chat from other players this player doesn't get: 0 nobody, 1 the other team, 2 everyone.
+// The server drops those lines (NewAssaultMutator.MutatorTeamMessage).
+var config byte MuteMode;
+var bool bSentMute;
+var bool bWantMenu;
 
 var PlayerReplicationInfo Mate[15];
 var int MateHealth[15];
@@ -32,7 +38,9 @@ replication
 		Mate, MateHealth, MateArmour, MateWeapon, MateAmmo,
 		ObjectiveName, ObjectiveDone, MatchLine;
 	reliable if (Role == ROLE_Authority)
-		ClientToggle, ClientSetFortMode;
+		ClientToggle, ClientSetFortMode, ClientOpenMenu;
+	reliable if (Role < ROLE_Authority)
+		ServerSetMute;
 }
 
 function PostBeginPlay()
@@ -145,16 +153,83 @@ simulated function ClientSetFortMode(int M)
 	}
 }
 
+simulated function SetMute(int M)
+{
+	MuteMode = Clamp(M, 0, 2);
+	SaveConfig();
+	ServerSetMute(MuteMode);
+	if (PlayerPawn(Owner) == None)
+		return;
+	switch (MuteMode) {
+	case 0: PlayerPawn(Owner).ClientMessage("Chat from all players shows."); break;
+	case 1: PlayerPawn(Owner).ClientMessage("Chat from the other team is muted. '!assault' changes it."); break;
+	case 2: PlayerPawn(Owner).ClientMessage("Chat from all other players is muted. '!assault' changes it."); break;
+	}
+}
+
+function ServerSetMute(byte M)
+{
+	MuteMode = Min(M, 2);
+}
+
+simulated function ClientOpenMenu()
+{
+	local PlayerPawn P;
+	local WindowConsole C;
+
+	P = PlayerPawn(Owner);
+	if (P == None || P.Player == None)
+		return;
+	C = WindowConsole(P.Player.Console);
+	if (C == None)
+		return;
+	if (C.bShowConsole == false) {
+		C.bQuickKeyEnable = true;
+		C.LaunchUWindow();
+	}
+	bWantMenu = true;
+	TryOpenMenu();
+}
+
+// The console makes its root window at the next frame it draws, so the first try
+// can find none: Tick tries again.
+simulated function TryOpenMenu()
+{
+	local WindowConsole C;
+	local UWindowWindow W;
+
+	if (PlayerPawn(Owner) == None || PlayerPawn(Owner).Player == None)
+		return;
+	C = WindowConsole(PlayerPawn(Owner).Player.Console);
+	if (C == None || C.Root == None)
+		return;
+	bWantMenu = false;
+	W = C.Root.FindChildWindow(class'NewAssaultMenu', true);
+	if (W == None)
+		W = C.Root.CreateWindow(class'NewAssaultMenu', (C.Root.WinWidth - 280) / 2, (C.Root.WinHeight - 110) / 2, 280, 110);
+	W.bLeaveOnscreen = true;
+	W.ShowWindow();
+	NewAssaultMenuClient(NewAssaultMenu(W).ClientArea).Load();
+}
+
 // The owner's machine draws it through a HUD mutator, on top of whatever HUD the player mod uses.
 simulated function Tick(float Delta)
 {
 	local PlayerPawn P;
 
+	if (bWantMenu)
+		TryOpenMenu();
 	if (Overlay != None || Level.NetMode == NM_DedicatedServer)
 		return;
 	P = PlayerPawn(Owner);
 	if (P == None || Viewport(P.Player) == None || P.myHUD == None)
 		return;
+	// The saved mute choice reaches the server once a map.
+	if (bSentMute == false) {
+		bSentMute = true;
+		if (MuteMode != 0)
+			SetMute(MuteMode);
+	}
 	Overlay = Spawn(class'NewAssaultHUDOverlay', P);
 	Overlay.Info = self;
 	Overlay.RegisterHUDMutator();

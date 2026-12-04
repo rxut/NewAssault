@@ -1,13 +1,15 @@
 // NewAssault's console commands and spawn protection.
 // "mutate throwarmor [1|2|3]" (also "throwarmour"), "mutate changeteams",
 // "mutate pause", "mutate cancelpause", "mutate match ...", "mutate hud",
-// "mutate forts [0|1|2|3]".
+// "mutate forts [0|1|2|3]", "mutate assault" or "!assault" in chat for the NewAssault window.
+// Also drops chat lines a player has muted.
 class NewAssaultMutator extends Mutator;
 
 function PostBeginPlay()
 {
 	Super.PostBeginPlay();
 	Level.Game.RegisterDamageMutator(self);
+	Level.Game.RegisterMessageMutator(self);
 }
 
 function Mutate(string MutateString, PlayerPawn Sender)
@@ -34,6 +36,8 @@ function Mutate(string MutateString, PlayerPawn Sender)
 			ToggleHUD(Sender);
 		else if (Cmd == "FORTS" || Left(Cmd, 6) == "FORTS ")
 			SetForts(Sender, Mid(Cmd, 6));
+		else if (Cmd == "ASSAULT")
+			OpenMenu(Sender);
 	}
 
 	Super.Mutate(MutateString, Sender);
@@ -47,6 +51,48 @@ function ToggleHUD(PlayerPawn P)
 		return;
 	foreach P.ChildActors(class'NewAssaultHUDInfo', Info)
 		Info.ClientToggle();
+}
+
+function OpenMenu(PlayerPawn P)
+{
+	local NewAssaultHUDInfo Info;
+
+	if (P == None)
+		return;
+	foreach P.ChildActors(class'NewAssaultHUDInfo', Info)
+		Info.ClientOpenMenu();
+}
+
+// Say and TeamSay pass here once for every player who would get the line.
+function bool MutatorTeamMessage(Actor Sender, Pawn Receiver, PlayerReplicationInfo PRI, coerce string S, name Type, optional bool bBeep)
+{
+	// "!assault" opens the window and nobody sees the line.
+	if (S ~= "!assault" && PlayerPawn(Sender) != None) {
+		if (Receiver == Sender)
+			OpenMenu(PlayerPawn(Sender));
+		return false;
+	}
+	if (IsMuted(Receiver, PRI))
+		return false;
+	if (NextMessageMutator != None)
+		return NextMessageMutator.MutatorTeamMessage(Sender, Receiver, PRI, S, Type, bBeep);
+	return true;
+}
+
+// A player always gets their own lines and messages that come from no player.
+function bool IsMuted(Pawn Receiver, PlayerReplicationInfo PRI)
+{
+	local NewAssaultHUDInfo Info;
+
+	if (PRI == None || Receiver == None || Receiver.PlayerReplicationInfo == None || PRI == Receiver.PlayerReplicationInfo)
+		return false;
+	foreach Receiver.ChildActors(class'NewAssaultHUDInfo', Info) {
+		if (Info.MuteMode == 2)
+			return true;
+		if (Info.MuteMode == 1)
+			return PRI.Team != Receiver.PlayerReplicationInfo.Team;
+	}
+	return false;
 }
 
 // No number goes to the next mode.
