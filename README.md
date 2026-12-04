@@ -1,6 +1,6 @@
 # NewAssault
 
-Stock Assault for Unreal Tournament plus the gameplay League Assault servers play with. It runs with any player mod such as InstaGib+ and needs nothing from it. When InstaGib+ releases a new version you only swap the InstaGib+ package.
+Stock Assault for Unreal Tournament 469 plus the gameplay League Assault servers play with. It runs with any player mod such as [InstaGib+](https://github.com/rxut/InstaGibPlus) and needs nothing from it. When InstaGib+ releases a new version you only swap the InstaGib+ package.
 
 ## What it adds
 
@@ -9,7 +9,7 @@ Stock Assault for Unreal Tournament plus the gameplay League Assault servers pla
 * **Spawn protection per map.** Like League Assault's ESP mutator a map can give one side or one group of spawn points its own time. The list from ESP comes with it: Bridge, DesertStorm, Asthenosphere, Ballistic, GolgothaAL, Riverbed]l[, GekokujouAL][ and TheDungeon]l[AL. With `bProtectedNoBlock=True` other players walk through a player who is still protected.
 * **Team pauses.** `mutate pause` pauses the game after a 5 second warning. Each team has 3 minutes of pause time. The team that paused types `mutate cancelpause` to resume. The game also resumes by itself once that team's time is used up. An admin can end any pause. InstaGib+'s own pause when a player drops still works next to it.
 * **Match mode.** An admin runs a match over several maps with team names, a score that carries from map to map and a password for each team. A player who joins with the red or blue password lands on that team. Team changes are off during a match. The score shows in the server name and in the extended HUD. A match ends after its last map, when an admin ends it, or after the server has been empty for 5 minutes.
-* **Extended HUD.** On the left of the screen: the match score, the objectives with the ones already done in green, and each teammate's health, armour, weapon, ammo and location. Nobody gets this information about the other team. `mutate hud` switches it off and on. The game remembers the choice.
+* **Extended HUD.** On the left of the screen: the match score, the objectives with the ones already done in green, and each teammate's health, armour, weapon, ammo and location. Nobody gets this information about the other team. The NewAssault window or `mutate hud` switches it off and on. The game remembers the choice.
 * **Show FortStandards.** A flag on every objective that is still open. The choices are Off, On (Eavy mode) in the world, Always On Top through walls, and Huge (UtoaP mode), big and through walls. Set it in the NewAssault window, or with `mutate forts` (next choice) and `mutate forts 0` to `3`. The flags start off. A flag goes away when its objective is done. The game remembers the choice.
 * **NewAssault window.** `!assault` in chat (or `mutate assault`, for a key bind) opens a small window with Show FortStandards, the extended HUD switch and Mute Mode. Nobody else sees the `!assault` line.
 * **Mute Mode.** In the NewAssault window a player can pick Mute Enemy Messages or Mute ALL Messages. The server stops sending them those lines. The scoreboard shows MUTE ENEMY or MUTE ALL in red under that player's ping, so everyone knows. Their own lines and server messages always show. Spoken messages are not muted. The game remembers the choice and says so at the start of each map while it is on.
@@ -25,6 +25,20 @@ Stock Assault for Unreal Tournament plus the gameplay League Assault servers pla
 * **More map fixes from MapFixesLA.** Ballistic's team teleporter turns off again, and invisible walls close gaps at the warehouse pillars, the arch and the loading bay pillar tops. Desolate][ gets solid pipe columns and an invisible floor piece. GolgothaAL pushes players off the blood wall in the dungeons, and players in two outside spots show for everyone who can see them. Overlord's beach walls are high enough that nobody gets over them. Walls and resized pieces are the same on the server and on every player's machine.
 
 Everything else is stock Assault: two parts, the attackers' time to beat, objectives, end cameras.
+
+## Player commands
+
+```
+!assault                     opens the NewAssault window (mutate assault does too)
+mutate forts                 next Show FortStandards choice, mutate forts 0 to 3 picks one
+mutate hud                   extended HUD off and on
+mutate pause                 pauses the game for your team after 5 seconds
+mutate cancelpause           ends your team's pause
+mutate changeteams           moves you to the other team
+mutate throwarmor            drops armour for a teammate, add 1, 2 or 3 for a kind
+```
+
+To put one on a key type `set input F mutate assault` in the console.
 
 ## Running a match
 
@@ -47,9 +61,9 @@ Players join with `open <server>?password=r1` or type the password when the game
 1. Copy `NewAssault_v1.u` and `NewAssault_v1.int` into the server's System folder.
 2. Set the game type to `NewAssault_v1.NewAssault` in place of `Botpack.Assault`.
 
-Players download the package by themselves when they join. It's about 50 KB. It doesn't need a `ServerPackages` line. Every release gets a new number in its name so a player with an older copy never gets a version mismatch.
+Players download the package by themselves when they join. It's about 130 KB. It doesn't need a `ServerPackages` line. A later release that changes the package gets a new number in its name. A player with an older copy then never gets a version mismatch.
 
-To run it with InstaGib+ use `NewAssault_v1.NewAssault` as the game type and add InstaGib+'s mutators as usual. For a warmup set `bTournament=True` and InstaGib+'s `bWarmup=True`.
+To run it with InstaGib+ use `NewAssault_v1.NewAssault` as the game type and add InstaGib+'s mutators as usual. For a warmup set `bTournament=True` and InstaGib+'s `bWarmup=True`. NewAssault brings its own scoreboard. It is the stock Assault scoreboard with the mute tag, and it shows InstaGib+'s green flag for players who are ready in warmup.
 
 ## Server settings
 
@@ -79,8 +93,8 @@ Set a time to 0 to turn spawn protection off for that side. Each `ProtectionOver
 * `Classes/NewAssaultMutator.uc` handles the `mutate` commands and starts spawn protection for each new spawn.
 * `Classes/NewAssaultSpawnProtection.uc` is the spawn protection a player carries after spawning.
 * `Classes/NewAssaultPause.uc` runs the team pauses.
-* `Classes/NewAssaultHUDInfo.uc` collects what the extended HUD shows one player and sends it only to that player. It also keeps the player's choice for the objective flags.
-* `Classes/NewAssaultHUDOverlay.uc` draws the extended HUD and the objective flags on the player's screen.
+* `Classes/NewAssaultHUDInfo.uc` collects what the extended HUD shows one player and sends it only to that player. It also keeps the player's Show FortStandards and Mute Mode choices and opens the NewAssault window.
+* `Classes/NewAssaultHUDOverlay.uc` draws the extended HUD and the FortStandards flags on the player's screen.
 * `Classes/NewAssaultMenu.uc` and `Classes/NewAssaultMenuClient.uc` are the NewAssault window.
 * `Classes/NewAssaultScoreBoard.uc` is the stock Assault scoreboard with the mute tag. `Classes/NewAssaultMuteList.uc` tells every player who has muted chat.
 * `Classes/NewAssaultMapFixes.uc` holds the map fixes. It runs once when a map loads. `NewAssaultBlocker.uc`, `NewAssaultMapCollision.uc` and `NewAssaultRelevancyTrigger.uc` are the pieces it places.
@@ -100,7 +114,12 @@ Preferences=(Caption="NewAssault",Parent="Game Types",Class=NewAssault_v1.NewAss
 
 ## Credits
 
-The map fixes, spawn protection, spawn points, starting weapons, team switching, who defends next, team pauses, match mode and the extended HUD follow League Assault by the utassault.net team (github.com/Sizzl/LeagueAssault, Apache License 2.0). The spawn protection list per map comes from ESP (github.com/Sizzl/ESP, MIT License, Copyright (c) 2021 Sizzl). The fixes for Ballistic, Desolate][, GolgothaAL and Overlord's beach walls come from MapFixesLA by timo and cratos of utassault.net (github.com/Sizzl/MapFixesLA, MIT License, Copyright (c) 2020 Sizzl). The objective flags and chat mute work like the Show FortStandards and Mute Mode options of League Assault 1.40 and use their own code.
+NewAssault builds on the work of the utassault.net community. Thanks to everyone who made these mods.
+
+* **[League Assault](https://github.com/Sizzl/LeagueAssault)** by the Advanced Assault project team at [utassault.net](https://www.utassault.net). Sizzl (timo) keeps it up today. It grew out of the Eavy Assault Plus mutator. NewAssault's map fixes, spawn protection, spawn points, starting weapons, team switching, who defends next, team pauses, match mode and extended HUD follow it. Apache License 2.0.
+* **League Assault 1.40** ([headers](https://github.com/Sizzl/LeagueAS140), [download](https://www.utassault.net/leagueas/files/LeagueAS140.zip)) by the same team. Show FortStandards, Mute Mode, their wording and the MUTE tag on the scoreboard work like its options. NewAssault uses its own code for them.
+* **[ESP, Enhanced Spawn Protection](https://github.com/Sizzl/ESP)** by Sizzl (timo). The spawn protection list per map, its format and the 2 and 1 second times come from it. MIT License, Copyright (c) 2021 Sizzl.
+* **[MapFixesLA](https://github.com/Sizzl/MapFixesLA)** by Sizzl (timo) and cratos of utassault.net. It started from the ASPlus Assault Addon by '//3iRd(o). The fixes for Ballistic, Desolate][, GolgothaAL and Overlord's beach walls come from it. MIT License, Copyright (c) 2020 Sizzl.
 
 ## License
 
