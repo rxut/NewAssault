@@ -7,7 +7,6 @@ class NewAssaultHUDInfo extends ReplicationInfo
 	config(User);
 
 const MAX_MATES = 15;
-const MAX_OBJECTIVES = 16;
 
 var config bool bShowExtendedHUD;
 // Flags on the objectives still open: 0 off, 1 in the world, 2 also through walls, 3 big and through walls.
@@ -26,17 +25,17 @@ var int MateAmmo[15];
 
 var string ObjectiveName[16];
 var byte ObjectiveDone[16];
+// Who completed the objective, empty when nobody did it (an event of the map).
+var string ObjectiveBy[16];
 var string MatchLine;
 
-var FortStandard Fort[16];
-var int NumForts;
 var NewAssaultHUDOverlay Overlay;
 
 replication
 {
 	reliable if (Role == ROLE_Authority && bNetOwner)
 		Mate, MateHealth, MateArmour, MateWeapon, MateAmmo,
-		ObjectiveName, ObjectiveDone, MatchLine;
+		ObjectiveName, ObjectiveDone, ObjectiveBy, MatchLine;
 	reliable if (Role == ROLE_Authority)
 		ClientToggle, ClientSetFortMode, ClientOpenMenu;
 	reliable if (Role < ROLE_Authority)
@@ -45,16 +44,7 @@ replication
 
 function PostBeginPlay()
 {
-	local FortStandard F;
-
 	Super.PostBeginPlay();
-	foreach AllActors(class'FortStandard', F) {
-		if (NumForts >= MAX_OBJECTIVES)
-			break;
-		Fort[NumForts] = F;
-		ObjectiveName[NumForts] = F.FortName;
-		NumForts++;
-	}
 	Update();
 	SetTimer(0.5, true);
 }
@@ -79,8 +69,15 @@ function Update()
 		return;
 
 	// A completed objective's FortStandard is gone.
-	for (i = 0; i < NumForts; i++)
-		ObjectiveDone[i] = byte(Fort[i] == None || Fort[i].bDeleteMe);
+	G = NewAssault(Level.Game);
+	if (G != None) {
+		G.ListObjectives();
+		for (i = 0; i < G.NumObjectives; i++) {
+			ObjectiveName[i] = G.ObjectiveName[i];
+			ObjectiveDone[i] = byte(G.ObjectiveFort[i] == None || G.ObjectiveFort[i].bDeleteMe);
+			ObjectiveBy[i] = G.ObjectiveBy[i];
+		}
+	}
 
 	for (P = Level.PawnList; P != None && n < MAX_MATES; P = P.NextPawn) {
 		if (P == Me || P.bIsPlayer == false || P.PlayerReplicationInfo == None || P.IsA('Spectator'))
@@ -105,7 +102,6 @@ function Update()
 	for (i = n; i < MAX_MATES; i++)
 		Mate[i] = None;
 
-	G = NewAssault(Level.Game);
 	if (G != None && G.bMatchMode)
 		MatchLine = G.ScoreLine()$","@G.MapsLeft@"map(s) left";
 	else

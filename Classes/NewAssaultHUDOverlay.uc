@@ -113,7 +113,9 @@ simulated function Draw(Canvas C)
 		for (i = 0; i < ArrayCount(Info.ObjectiveName); i++) {
 			if (Info.ObjectiveName[i] == "")
 				break;
-			if (Info.ObjectiveDone[i] != 0)
+			if (Info.ObjectiveDone[i] != 0 && Info.ObjectiveBy[i] != "")
+				Line(C, X, Y, YL, Green, "  "$Info.ObjectiveName[i]$":"@Info.ObjectiveBy[i]);
+			else if (Info.ObjectiveDone[i] != 0)
 				Line(C, X, Y, YL, Green, "  "$Info.ObjectiveName[i]$": done");
 			else
 				Line(C, X, Y, YL, Red, "  "$Info.ObjectiveName[i]);

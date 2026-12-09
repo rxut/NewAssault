@@ -60,6 +60,13 @@ var byte FrozenFlags[512];
 var int NumFrozen;
 var bool bFreezeChecked;
 
+// Every objective of the map, done or not, and who completed it, for the extended HUD.
+var FortStandard ObjectiveFort[16];
+var string ObjectiveName[16];
+var string ObjectiveBy[16];
+var int NumObjectives;
+var bool bListedObjectives;
+
 const FLAG_COLLIDE = 1;
 const FLAG_BLOCKACTORS = 2;
 const FLAG_BLOCKPLAYERS = 4;
@@ -837,6 +844,34 @@ function ThawMap()
 	if (NumFrozen > 0)
 		Log("Restored"@NumFrozen@"map objects", 'NewAssault');
 	NumFrozen = 0;
+}
+
+function ListObjectives()
+{
+	local FortStandard F;
+
+	if (bListedObjectives)
+		return;
+	bListedObjectives = true;
+	foreach AllActors(class'FortStandard', F) {
+		if (NumObjectives >= ArrayCount(ObjectiveFort))
+			break;
+		ObjectiveFort[NumObjectives] = F;
+		ObjectiveName[NumObjectives] = F.FortName;
+		NumObjectives++;
+	}
+}
+
+function RemoveFort(FortStandard F, Pawn Instigator)
+{
+	local int i;
+
+	ListObjectives();
+	if (Instigator != None && Instigator.PlayerReplicationInfo != None)
+		for (i = 0; i < NumObjectives; i++)
+			if (ObjectiveFort[i] == F)
+				ObjectiveBy[i] = Instigator.PlayerReplicationInfo.PlayerName;
+	Super.RemoveFort(F, Instigator);
 }
 
 function ScoreKill(Pawn Killer, Pawn Other)
