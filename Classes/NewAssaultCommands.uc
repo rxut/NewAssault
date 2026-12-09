@@ -16,6 +16,8 @@ simulated exec function ThrowArmour(optional int Kind)
 
 defaultproperties
 {
+	// Not a pickup: the game's pickup check (stock DMMutator) would log it on every spawn.
+	bGameRelevant=True
 	bHidden=True
 	bDisplayableInv=False
 	bActivatable=False
