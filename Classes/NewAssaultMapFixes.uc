@@ -236,7 +236,8 @@ function Apply(NewAssault G)
 		if (A.IsA('Mover'))
 			Mover(A).bUseTriggered = false;
 		else if (A.IsA('FortStandard') && FortStandard(A).bTriggerOnly) {
-			if (A.CollisionRadius > 0 && A.CollisionHeight > 0) {
+			// Not for one the map gave no collision, such as Meltdown's bomb, which a delivery completes.
+			if (A.bCollideActors && A.CollisionRadius > 0 && A.CollisionHeight > 0) {
 				FT = Spawn(class'NewAssaultFortTouch',,, A.Location);
 				FT.SetCollisionSize(A.CollisionRadius, A.CollisionHeight);
 				FT.Fort = FortStandard(A);
