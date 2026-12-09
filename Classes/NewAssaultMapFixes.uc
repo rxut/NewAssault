@@ -283,10 +283,29 @@ function ApplyMapFixesLA(string Map)
 		Block(vect(-2415,-2346,-435), 20, 50); Block(vect(-2450,-2346,-435), 20, 50);
 		Block(vect(-2610,-2346,-435), 20, 50); Block(vect(-2645,-2346,-435), 20, 50);
 		Block(vect(-2805,-2346,-435), 20, 50); Block(vect(-2840,-2346,-435), 20, 50);
+		// From MapFixesLA's LAS140 tweaks: a player in the warehouse corner is sent to everyone,
+		// so nobody vanishes there.
+		Spawn(class'NewAssaultRelevancyTrigger',,, vect(-784,-3254,-689)).SetCollisionSize(250, 80);
 	}
 	else if (Map ~= "AS-Desolate][") {
 		Block(vect(-1673.08,2372.74,-894.18), 1400, 10);
 		Spawn(class'NewAssaultMapCollision');
+		// League Assault's attacker spawn order (MapFixesLA's LAS140 tweaks, also in the pug server's LeagueAS-SP).
+		foreach AllActors(class'Dispatcher', D) {
+			if (D.Name == 'Dispatcher0') {
+				D.OutEvents[2] = 'newspawn';
+				D.OutEvents[3] = 'A2';
+			} else if (D.Name == 'Dispatcher1' || D.Name == 'Dispatcher5') {
+				D.OutEvents[0] = 'A3';
+				D.OutEvents[1] = 'newspawn';
+			} else if (D.Name == 'Dispatcher4') {
+				D.OutEvents[0] = 'attackfinal';
+				D.OutEvents[1] = 'a4';
+			} else if (D.Name == 'Dispatcher8') {
+				D.OutEvents[0] = 'A2';
+				D.OutEvents[1] = 'A1';
+			}
+		}
 	}
 	else if (Map ~= "AS-GolgothaAL") {
 		// Two spots where a player didn't show for players who could see them.
