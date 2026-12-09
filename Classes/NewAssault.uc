@@ -263,12 +263,15 @@ function NavigationPoint PickStart(byte Side, NavigationPoint Fallback)
 	return Best;
 }
 
-// Hammer and two Enforcers, the second one bringing the ammo.
+// Hammer and two Enforcers, the second one bringing the ammo,
+// and League Assault's console commands (NewAssaultCommands).
 function AddDefaultInventory(Pawn P)
 {
 	local Inventory Inv;
 	local Enforcer E, Second;
 
+	if (PlayerPawn(P) != None && P.FindInventoryType(class'NewAssaultCommands') == None)
+		Spawn(class'NewAssaultCommands', P).GiveTo(P);
 	Super.AddDefaultInventory(P);
 
 	for (Inv = P.Inventory; Inv != None; Inv = Inv.Inventory)
