@@ -13,6 +13,7 @@ function Apply(NewAssault G)
 	local TeamCannon TC;
 	local minigun2 MG;
 	local rotator R;
+	local NewAssaultFortTouch FT;
 
 	Map = Left(string(Level), InStr(string(Level), "."));
 
@@ -230,10 +231,16 @@ function Apply(NewAssault G)
 		if (A.bDeleteMe)
 			continue;
 		// Every map: players can't open movers by grabbing them,
-		// and objectives only events complete can't stop shots.
+		// and objectives players complete by reaching them can't stop shots.
+		// Their touch area moves to a NewAssaultFortTouch of the same size.
 		if (A.IsA('Mover'))
 			Mover(A).bUseTriggered = false;
 		else if (A.IsA('FortStandard') && FortStandard(A).bTriggerOnly) {
+			if (A.CollisionRadius > 0 && A.CollisionHeight > 0) {
+				FT = Spawn(class'NewAssaultFortTouch',,, A.Location);
+				FT.SetCollisionSize(A.CollisionRadius, A.CollisionHeight);
+				FT.Fort = FortStandard(A);
+			}
 			A.SetCollisionSize(0, 0);
 			A.bProjTarget = false;
 		}

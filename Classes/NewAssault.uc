@@ -735,6 +735,7 @@ function FreezeMap()
 {
 	local Trigger T;
 	local FortStandard F;
+	local NewAssaultFortTouch FT;
 	local Mover M;
 
 	foreach AllActors(class'Trigger', T)
@@ -742,6 +743,8 @@ function FreezeMap()
 			Freeze(T);
 	foreach AllActors(class'FortStandard', F)
 		Freeze(F);
+	foreach AllActors(class'NewAssaultFortTouch', FT)
+		Freeze(FT);
 	foreach AllActors(class'Mover', M)
 		if (M.bDamageTriggered && IsDoor(M) == false)
 			Freeze(M);
