@@ -246,6 +246,7 @@ simulated function Destroyed()
 defaultproperties
 {
 	bShowExtendedHUD=True
+	FortMode=1
 	bAlwaysRelevant=False
 	NetUpdateFrequency=4
 	RemoteRole=ROLE_SimulatedProxy
