@@ -11,7 +11,8 @@ Stock Assault for Unreal Tournament 469 plus the gameplay League Assault servers
 * **Match mode.** An admin runs a match over several maps with team names, a score that carries from map to map and a password for each team. A player who joins with the red or blue password lands on that team. Team changes are off during a match. The score shows in the server name and in the extended HUD. A match ends after its last map, when an admin ends it, or after the server has been empty for 5 minutes.
 * **Extended HUD.** On the left of the screen: the match score, the objectives with the ones already done in green, and each teammate's health, armour, weapon, ammo and location. Nobody gets this information about the other team. The NewAssault window or `mutate hud` switches it off and on. The game remembers the choice.
 * **Show FortStandards.** A flag on every objective that is still open. The choices are Off, On (Eavy mode) in the world, Always On Top through walls, and Huge (UtoaP mode), big and through walls. Set it in the NewAssault window, or with `mutate forts` (next choice) and `mutate forts 0` to `3`. The flags start on (Eavy mode). A flag goes away when its objective is done. The game remembers the choice.
-* **NewAssault window.** `!assault` in chat (or `mutate assault`, for a key bind) opens a small window with Show FortStandards, the extended HUD switch and Mute Mode. Nobody else sees the `!assault` line.
+* **NewAssault window.** `!assault` in chat (or `mutate assault`, for a key bind) opens a small window with Show FortStandards, the extended HUD switch, Mute Mode and No Minigun Muzzle Flash. Nobody else sees the `!assault` line.
+* **No Minigun Muzzle Flash.** In the NewAssault window a player can hide the muzzle flash of their own minigun in first person. Only their own screen changes. The game remembers the choice.
 * **Mute Mode.** In the NewAssault window a player can pick Mute Enemy Messages or Mute ALL Messages. The server stops sending them those lines. The scoreboard shows MUTE ENEMY or MUTE ALL in red under that player's ping, so everyone knows. Their own lines and server messages always show. Spoken messages are not muted. The game remembers the choice and says so at the start of each map while it is on.
 * **Spawn points.** A player spawns at a random start of their side. It's never the start used last and never one somebody stands on.
 * **Starting weapons.** Hammer and two Enforcers.
@@ -93,7 +94,7 @@ Set a time to 0 to turn spawn protection off for that side. Each `ProtectionOver
 * `Classes/NewAssaultMutator.uc` handles the `mutate` commands and starts spawn protection for each new spawn.
 * `Classes/NewAssaultSpawnProtection.uc` is the spawn protection a player carries after spawning.
 * `Classes/NewAssaultPause.uc` runs the team pauses.
-* `Classes/NewAssaultHUDInfo.uc` collects what the extended HUD shows one player and sends it only to that player. It also keeps the player's Show FortStandards and Mute Mode choices and opens the NewAssault window.
+* `Classes/NewAssaultHUDInfo.uc` collects what the extended HUD shows one player and sends it only to that player. It also keeps the player's Show FortStandards, Mute Mode and minigun muzzle flash choices and opens the NewAssault window.
 * `Classes/NewAssaultHUDOverlay.uc` draws the extended HUD and the FortStandards flags on the player's screen.
 * `Classes/NewAssaultMenu.uc` and `Classes/NewAssaultMenuClient.uc` are the NewAssault window.
 * `Classes/NewAssaultScoreBoard.uc` is the stock Assault scoreboard with the mute tag. `Classes/NewAssaultMuteList.uc` tells every player who has muted chat.
@@ -117,7 +118,7 @@ Preferences=(Caption="NewAssault",Parent="Game Types",Class=NewAssault_v1.NewAss
 NewAssault builds on the work of the utassault.net community. Thanks to everyone who made these mods.
 
 * **[League Assault](https://github.com/Sizzl/LeagueAssault)** by the Advanced Assault project team at [utassault.net](https://www.utassault.net). Sizzl (timo) keeps it up today. It grew out of the Eavy Assault Plus mutator. NewAssault's map fixes, spawn protection, spawn points, starting weapons, team switching, who defends next, team pauses, match mode and extended HUD follow it. Apache License 2.0.
-* **League Assault 1.40** ([headers](https://github.com/Sizzl/LeagueAS140), [download](https://www.utassault.net/leagueas/files/LeagueAS140.zip)) by the same team. Show FortStandards, Mute Mode, their wording and the MUTE tag on the scoreboard work like its options. NewAssault uses its own code for them.
+* **League Assault 1.40** ([headers](https://github.com/Sizzl/LeagueAS140), [download](https://www.utassault.net/leagueas/files/LeagueAS140.zip)) by the same team. Show FortStandards, Mute Mode, No Minigun Muzzle Flash, their wording and the MUTE tag on the scoreboard work like its options. NewAssault uses its own code for them.
 * **[ESP, Enhanced Spawn Protection](https://github.com/Sizzl/ESP)** by Sizzl (timo). The spawn protection list per map, its format and the 2 and 1 second times come from it. MIT License, Copyright (c) 2021 Sizzl.
 * **[MapFixesLA](https://github.com/Sizzl/MapFixesLA)** by Sizzl (timo) and cratos of utassault.net. It started from the ASPlus Assault Addon by '//3iRd(o). The fixes for Ballistic, Desolate][, GolgothaAL and Overlord's beach walls come from it. MIT License, Copyright (c) 2020 Sizzl.
 

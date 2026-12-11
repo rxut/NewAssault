@@ -3,7 +3,7 @@
 class NewAssaultMenuClient extends UWindowDialogClientWindow;
 
 var UWindowComboControl FortCombo, MuteCombo;
-var UWindowCheckbox HUDCheck;
+var UWindowCheckbox HUDCheck, FlashCheck;
 var bool bLoading;
 
 function Created()
@@ -30,6 +30,10 @@ function Created()
 	MuteCombo.AddItem("No Mute");
 	MuteCombo.AddItem("Mute Enemy Messages");
 	MuteCombo.AddItem("Mute ALL Messages");
+
+	FlashCheck = UWindowCheckbox(CreateControl(class'UWindowCheckbox', 10, 82, WinWidth - 20, 1));
+	FlashCheck.SetText("No Minigun Muzzle Flash");
+	FlashCheck.Align = TA_Left;
 }
 
 // Looked up each time: a window outlives the map, the info does not.
@@ -55,6 +59,7 @@ function Load()
 	FortCombo.SetSelectedIndex(Info.FortMode);
 	HUDCheck.bChecked = Info.bShowExtendedHUD;
 	MuteCombo.SetSelectedIndex(Info.MuteMode);
+	FlashCheck.bChecked = Info.bNoMinigunFlash;
 	bLoading = false;
 }
 
@@ -74,4 +79,6 @@ function Notify(UWindowDialogControl C, byte E)
 		Info.ClientToggle();
 	else if (C == MuteCombo && MuteCombo.GetSelectedIndex() >= 0)
 		Info.SetMute(MuteCombo.GetSelectedIndex());
+	else if (C == FlashCheck && FlashCheck.bChecked != Info.bNoMinigunFlash)
+		Info.SetNoMinigunFlash(FlashCheck.bChecked);
 }

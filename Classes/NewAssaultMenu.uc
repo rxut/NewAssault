@@ -1,4 +1,4 @@
-// The small settings window "!assault" opens: objective flags, extended HUD and chat mute.
+// The small settings window "!assault" opens: objective flags, extended HUD, chat mute and the minigun muzzle flash.
 class NewAssaultMenu extends UWindowFramedWindow;
 
 function Created()

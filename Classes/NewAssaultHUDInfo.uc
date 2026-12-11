@@ -1,8 +1,8 @@
 // What the extended HUD shows one player: the objectives, each teammate's health, armour,
 // weapon and ammo, and the match score. Only its owner receives it, so nobody learns
 // anything about the other team. "mutate hud" switches the extended HUD on and off.
-// It also holds the player's choice for the objective flags ("mutate forts") and for chat
-// mute, and opens the NewAssault window ("!assault").
+// It also holds the player's choice for the objective flags ("mutate forts"), chat mute
+// and the minigun muzzle flash, and opens the NewAssault window ("!assault").
 class NewAssaultHUDInfo extends ReplicationInfo
 	config(User);
 
@@ -14,6 +14,8 @@ var config byte FortMode;
 // Chat from other players this player doesn't get: 0 nobody, 1 the other team, 2 everyone.
 // The server drops those lines (NewAssaultMutator.MutatorTeamMessage).
 var config byte MuteMode;
+// Hides the muzzle flash of the player's own minigun in first person. Only this player's screen.
+var config bool bNoMinigunFlash;
 var bool bSentMute;
 var bool bWantMenu;
 
@@ -207,10 +209,22 @@ simulated function TryOpenMenu()
 	bWantMenu = false;
 	W = C.Root.FindChildWindow(class'NewAssaultMenu', true);
 	if (W == None)
-		W = C.Root.CreateWindow(class'NewAssaultMenu', (C.Root.WinWidth - 280) / 2, (C.Root.WinHeight - 110) / 2, 280, 110);
+		W = C.Root.CreateWindow(class'NewAssaultMenu', (C.Root.WinWidth - 280) / 2, (C.Root.WinHeight - 134) / 2, 280, 134);
 	W.bLeaveOnscreen = true;
 	W.ShowWindow();
 	NewAssaultMenuClient(NewAssaultMenu(W).ClientArea).Load();
+}
+
+simulated function SetNoMinigunFlash(bool B)
+{
+	bNoMinigunFlash = B;
+	SaveConfig();
+	if (PlayerPawn(Owner) == None)
+		return;
+	if (bNoMinigunFlash)
+		PlayerPawn(Owner).ClientMessage("Minigun muzzle flash hidden. '!assault' changes it.");
+	else
+		PlayerPawn(Owner).ClientMessage("Minigun muzzle flash shown.");
 }
 
 // The owner's machine draws it through a HUD mutator, on top of whatever HUD the player mod uses.
@@ -220,9 +234,13 @@ simulated function Tick(float Delta)
 
 	if (bWantMenu)
 		TryOpenMenu();
-	if (Overlay != None || Level.NetMode == NM_DedicatedServer)
+	if (Level.NetMode == NM_DedicatedServer)
 		return;
 	P = PlayerPawn(Owner);
+	if (P != None && P.Weapon != None && P.Weapon.IsA('minigun2'))
+		P.Weapon.bDrawMuzzleFlash = !bNoMinigunFlash && P.Weapon.default.bDrawMuzzleFlash;
+	if (Overlay != None)
+		return;
 	if (P == None || Viewport(P.Player) == None || P.myHUD == None)
 		return;
 	// The saved mute choice reaches the server once a map.
