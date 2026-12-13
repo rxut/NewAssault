@@ -1,8 +1,23 @@
 // Stock Assault scoreboard plus a red "MUTE ENEMY" or "MUTE ALL" under the ping of a
-// player who has muted chat, as League Assault showed it.
+// player who has muted chat, as League Assault showed it. Under the teams it lists the
+// objectives and who completed them, drawn by the player's NewAssaultHUDOverlay.
 class NewAssaultScoreBoard extends AssaultScoreBoard;
 
 var NewAssaultMuteList MuteList;
+var NewAssaultHUDInfo Info;
+
+function ShowScores(Canvas Canvas)
+{
+	Super.ShowScores(Canvas);
+	if (Info == None)
+		foreach AllActors(class'NewAssaultHUDInfo', Info)
+			if (Info.Owner == Owner)
+				break;
+	if (Info != None && Info.Owner != Owner)
+		Info = None;
+	if (Info != None && Info.Overlay != None)
+		Info.Overlay.DrawScoreboardObjectives(Canvas);
+}
 
 function DrawNameAndPing(Canvas Canvas, PlayerReplicationInfo PRI, float XOffset, float YOffset, bool bCompressed)
 {

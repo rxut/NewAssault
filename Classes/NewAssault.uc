@@ -59,6 +59,9 @@ var Actor Frozen[512];
 var byte FrozenFlags[512];
 var int NumFrozen;
 var bool bFreezeChecked;
+// Events OpenLockedDoors follows.
+var name DoorEvent[128];
+var int NumDoorEvents;
 
 // Every objective of the map, done or not, and who completed it, for the extended HUD.
 var FortStandard ObjectiveFort[16];
@@ -73,6 +76,7 @@ const FLAG_BLOCKPLAYERS = 4;
 const FLAG_PROJTARGET = 8;
 const FLAG_DAMAGETRIGGERED = 16;
 const FLAG_ACTIVE = 32;
+const FLAG_PASSABLE = 64;
 
 event InitGame(string Options, out string Error)
 {
@@ -760,6 +764,73 @@ function FreezeMap()
 			Freeze(M);
 
 	Log("Froze"@NumFrozen@"map objects until the match starts", 'NewAssault');
+	OpenLockedDoors();
+}
+
+// Players can walk through the doors and gates that only an objective or a frozen
+// button opens, so they can look around the whole map before the match.
+// Follows every event of what FreezeMap froze, through dispatchers, to the movers
+// it would move.
+function OpenLockedDoors()
+{
+	local int i, j, NumFrozenBefore;
+	local Actor A;
+	local Mover M;
+
+	for (i = 0; i < NumFrozen; i++)
+		AddEvent(Frozen[i].Event);
+
+	NumFrozenBefore = NumFrozen;
+	for (i = 0; i < NumDoorEvents; i++) {
+		foreach AllActors(class'Actor', A, DoorEvent[i]) {
+			AddEvent(A.Event);
+			if (Dispatcher(A) != None)
+				for (j = 0; j < ArrayCount(Dispatcher(A).OutEvents); j++)
+					AddEvent(Dispatcher(A).OutEvents[j]);
+			M = Mover(A);
+			if (M != None && Left(string(M.InitialState), 7) ~= "Trigger" && M.bBlockPlayers && IsPassable(M) == false)
+				MakePassable(M);
+		}
+	}
+	if (NumFrozen > NumFrozenBefore)
+		Log("Opened"@NumFrozen - NumFrozenBefore@"locked doors until the match starts", 'NewAssault');
+}
+
+function AddEvent(name E)
+{
+	local int i;
+
+	if (E == '' || E == 'None' || NumDoorEvents >= ArrayCount(DoorEvent))
+		return;
+	for (i = 0; i < NumDoorEvents; i++)
+		if (DoorEvent[i] == E)
+			return;
+	DoorEvent[NumDoorEvents++] = E;
+}
+
+function bool IsPassable(Mover M)
+{
+	local int i;
+
+	for (i = 0; i < NumFrozen; i++)
+		if (Frozen[i] == M && (FrozenFlags[i] & FLAG_PASSABLE) != 0)
+			return true;
+	return false;
+}
+
+function MakePassable(Mover M)
+{
+	local byte Flags;
+
+	if (NumFrozen >= ArrayCount(Frozen))
+		return;
+	Flags = FLAG_PASSABLE;
+	if (M.bBlockActors)  Flags = Flags | FLAG_BLOCKACTORS;
+	if (M.bBlockPlayers) Flags = Flags | FLAG_BLOCKPLAYERS;
+	M.SetCollision(M.bCollideActors, false, false);
+	Frozen[NumFrozen] = M;
+	FrozenFlags[NumFrozen] = Flags;
+	NumFrozen++;
 }
 
 // A mover that closes again by itself and sets off nothing else.
@@ -835,7 +906,9 @@ function ThawMap()
 		if (A == None || A.bDeleteMe)
 			continue;
 		Flags = FrozenFlags[i];
-		if (Mover(A) != None) {
+		if ((Flags & FLAG_PASSABLE) != 0) {
+			A.SetCollision(A.bCollideActors, (Flags & FLAG_BLOCKACTORS) != 0, (Flags & FLAG_BLOCKPLAYERS) != 0);
+		} else if (Mover(A) != None) {
 			Mover(A).bDamageTriggered = (Flags & FLAG_DAMAGETRIGGERED) != 0;
 		} else {
 			A.SetCollision((Flags & FLAG_COLLIDE) != 0, (Flags & FLAG_BLOCKACTORS) != 0, (Flags & FLAG_BLOCKPLAYERS) != 0);

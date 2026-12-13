@@ -4,11 +4,12 @@ Stock Assault for Unreal Tournament 469 plus the gameplay League Assault servers
 
 ## What it adds
 
-* **The warmup leaves the map untouched.** Until the match starts nobody can complete an objective, press a button that starts something, or open a door by shooting it. At the start every object goes back to how the map set it up. Doors that close again by themselves still open during warmup so players can move around the map. Anything else a trigger sets off waits for the match too, such as kill zones and moving blades. A mover that opens when a player walks into it or stands on it still works in warmup even if it sets off another event. None of the stock Assault maps has one.
+* **The warmup leaves the map untouched.** Until the match starts nobody can complete an objective, press a button that starts something, or open a door by shooting it. At the start every object goes back to how the map set it up. Doors that close again by themselves still open during warmup so players can move around the map. Doors and gates that only an objective or a button opens let players walk through them in warmup. They are solid again when the match starts. Anything else a trigger sets off waits for the match too, such as kill zones and moving blades. A mover that opens when a player walks into it or stands on it still works in warmup even if it sets off another event. None of the stock Assault maps has one.
 * **Spawn protection.** After spawning a player takes no damage and no push from anything but their own shots. It lasts 2 seconds for attackers and 1 for defenders as on League Assault servers with ESP. The time starts when the player leaves the spawn spot. The player shows see-through and fades in while it lasts.
 * **Spawn protection per map.** Like League Assault's ESP mutator a map can give one side or one group of spawn points its own time. The list from ESP comes with it: Bridge, DesertStorm, Asthenosphere, Ballistic, GolgothaAL, Riverbed]l[, GekokujouAL][ and TheDungeon]l[AL. With `bProtectedNoBlock=True` other players walk through a player who is still protected.
 * **Team pauses.** `mutate pause` pauses the game after a 5 second warning. Each team has 3 minutes of pause time. The team that paused types `mutate cancelpause` to resume. The game also resumes by itself once that team's time is used up. An admin can end any pause. InstaGib+'s own pause when a player drops still works next to it.
 * **Match mode.** An admin runs a match over several maps with team names, a score that carries from map to map and a password for each team. A player who joins with the red or blue password lands on that team. Team changes are off during a match. The score shows in the server name and in the extended HUD. A match ends after its last map, when an admin ends it, or after the server has been empty for 5 minutes.
+* **Objectives on the scoreboard.** Under the teams the scoreboard lists the objectives and who completed each one. It shows at the end of a map too.
 * **Extended HUD.** On the left of the screen: the match score, the objectives with the ones already done in green, and each teammate's health, armour, weapon, ammo and location. Nobody gets this information about the other team. The NewAssault window or `mutate hud` switches it off and on. The game remembers the choice.
 * **Show FortStandards.** A flag on every objective that is still open. The choices are Off, On (Eavy mode) in the world, Always On Top through walls, and Huge (UtoaP mode), big and through walls. Set it in the NewAssault window, or with `mutate forts` (next choice) and `mutate forts 0` to `3`. The flags start on (Eavy mode). A flag goes away when its objective is done. The game remembers the choice.
 * **NewAssault window.** `!assault` in chat (or `mutate assault`, for a key bind) opens a small window with Show FortStandards, the extended HUD switch, Mute Mode and No Minigun Muzzle Flash. Nobody else sees the `!assault` line.
@@ -64,7 +65,7 @@ Players join with `open <server>?password=r1` or type the password when the game
 
 Players download the package by themselves when they join. It's about 130 KB. It doesn't need a `ServerPackages` line. A later release that changes the package gets a new number in its name. A player with an older copy then never gets a version mismatch.
 
-To run it with InstaGib+ use `NewAssault_v1.NewAssault` as the game type and add InstaGib+'s mutators as usual. For a warmup set `bTournament=True` and InstaGib+'s `bWarmup=True`. NewAssault brings its own scoreboard. It is the stock Assault scoreboard with the mute tag, and it shows InstaGib+'s green flag for players who are ready in warmup.
+To run it with InstaGib+ use `NewAssault_v1.NewAssault` as the game type and add InstaGib+'s mutators as usual. For a warmup set `bTournament=True` and InstaGib+'s `bWarmup=True`. NewAssault brings its own scoreboard. It is the stock Assault scoreboard with the mute tag and the objective list, and it shows InstaGib+'s green flag for players who are ready in warmup.
 
 ## Server settings
 
@@ -97,7 +98,7 @@ Set a time to 0 to turn spawn protection off for that side. Each `ProtectionOver
 * `Classes/NewAssaultHUDInfo.uc` collects what the extended HUD shows one player and sends it only to that player. It also keeps the player's Show FortStandards, Mute Mode and minigun muzzle flash choices and opens the NewAssault window.
 * `Classes/NewAssaultHUDOverlay.uc` draws the extended HUD and the FortStandards flags on the player's screen.
 * `Classes/NewAssaultMenu.uc` and `Classes/NewAssaultMenuClient.uc` are the NewAssault window.
-* `Classes/NewAssaultScoreBoard.uc` is the stock Assault scoreboard with the mute tag. `Classes/NewAssaultMuteList.uc` tells every player who has muted chat.
+* `Classes/NewAssaultScoreBoard.uc` is the stock Assault scoreboard with the mute tag and the objective list. `Classes/NewAssaultMuteList.uc` tells every player who has muted chat.
 * `Classes/NewAssaultMapFixes.uc` holds the map fixes. It runs once when a map loads. `NewAssaultBlocker.uc`, `NewAssaultMapCollision.uc` and `NewAssaultRelevancyTrigger.uc` are the pieces it places.
 * `build.sh` compiles the package on a Mac.
 

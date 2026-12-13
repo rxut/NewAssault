@@ -1,5 +1,6 @@
 // Draws the extended HUD on the left of the screen: the match score, the objectives
-// and the team. Also shows a flag on each objective still open when the player asks
+// and the team. The scoreboard (NewAssaultScoreBoard) shows the objectives and who
+// completed them under the teams, so they are there at the end of a map too. Also shows a flag on each objective still open when the player asks
 // for it ("mutate forts"), like League Assault 1.40's "Show FortStandards".
 // Only exists on the player's own machine.
 class NewAssaultHUDOverlay extends Mutator;
@@ -94,10 +95,7 @@ simulated function Draw(Canvas C)
 	local string S;
 	local PlayerReplicationInfo PRI;
 
-	if (ChallengeHUD(PlayerPawn(Owner).myHUD) != None)
-		C.Font = ChallengeHUD(PlayerPawn(Owner).myHUD).MyFonts.GetSmallestFont(C.ClipX);
-	else
-		C.Font = C.SmallFont;
+	SmallFont(C);
 	C.Style = ERenderStyle.STY_Normal;
 	C.StrLen("X", XL, YL);
 	X = 8;
@@ -113,12 +111,7 @@ simulated function Draw(Canvas C)
 		for (i = 0; i < ArrayCount(Info.ObjectiveName); i++) {
 			if (Info.ObjectiveName[i] == "")
 				break;
-			if (Info.ObjectiveDone[i] != 0 && Info.ObjectiveBy[i] != "")
-				Line(C, X, Y, YL, Green, "  "$Info.ObjectiveName[i]$":"@Info.ObjectiveBy[i]);
-			else if (Info.ObjectiveDone[i] != 0)
-				Line(C, X, Y, YL, Green, "  "$Info.ObjectiveName[i]$": done");
-			else
-				Line(C, X, Y, YL, Red, "  "$Info.ObjectiveName[i]);
+			Line(C, X, Y, YL, ObjectiveColor(i), "  "$ObjectiveText(i));
 		}
 		Y += YL * 0.5;
 	}
@@ -148,6 +141,63 @@ simulated function Draw(Canvas C)
 				Line(C, X, Y, YL, White, S);
 		}
 	}
+}
+
+// Centred, ending above the scoreboard's bottom lines (the bottom tenth of the screen).
+simulated function DrawScoreboardObjectives(Canvas C)
+{
+	local float XL, YL, Y;
+	local int i, n;
+
+	if (Info == None || PlayerPawn(Owner) == None)
+		return;
+	while (n < ArrayCount(Info.ObjectiveName) && Info.ObjectiveName[n] != "")
+		n++;
+	if (n == 0)
+		return;
+
+	SmallFont(C);
+	C.Style = ERenderStyle.STY_Normal;
+	C.StrLen("X", XL, YL);
+	Y = C.ClipY * 0.86 - (n + 1) * YL;
+	Centred(C, Y, YL, Gold, "Objectives");
+	for (i = 0; i < n; i++)
+		Centred(C, Y, YL, ObjectiveColor(i), ObjectiveText(i));
+}
+
+simulated function SmallFont(Canvas C)
+{
+	if (ChallengeHUD(PlayerPawn(Owner).myHUD) != None)
+		C.Font = ChallengeHUD(PlayerPawn(Owner).myHUD).MyFonts.GetSmallestFont(C.ClipX);
+	else
+		C.Font = C.SmallFont;
+}
+
+simulated function string ObjectiveText(int i)
+{
+	if (Info.ObjectiveDone[i] != 0 && Info.ObjectiveBy[i] != "")
+		return Info.ObjectiveName[i]$":"@Info.ObjectiveBy[i];
+	if (Info.ObjectiveDone[i] != 0)
+		return Info.ObjectiveName[i]$": done";
+	return Info.ObjectiveName[i];
+}
+
+simulated function color ObjectiveColor(int i)
+{
+	if (Info.ObjectiveDone[i] != 0)
+		return Green;
+	return Red;
+}
+
+simulated function Centred(Canvas C, out float Y, float YL, color Col, string S)
+{
+	local float XL, H;
+
+	C.StrLen(S, XL, H);
+	C.DrawColor = Col;
+	C.SetPos((C.ClipX - XL) / 2, Y);
+	C.DrawText(S, false);
+	Y += YL;
 }
 
 simulated function string Where(PlayerReplicationInfo PRI)
