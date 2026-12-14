@@ -11,6 +11,8 @@ var NewAssaultHUDInfo Info;
 var FortStandard Fort[32];
 var EDrawType OldDrawType[32];
 var float OldDrawScale[32];
+// Drawing a fort on top (modes 2 and 3) leaves it hidden, so On and Off put this back.
+var byte OldHidden[32];
 var int NumForts;
 var float NextFortScan;
 
@@ -42,6 +44,7 @@ simulated function DrawForts(Canvas C)
 			if (Fort[i] != None && Fort[i].bDeleteMe == false) {
 				Fort[i].DrawType = OldDrawType[i];
 				Fort[i].DrawScale = OldDrawScale[i];
+				Fort[i].bHidden = OldHidden[i] != 0;
 			}
 		NumForts = 0;
 		return;
@@ -58,6 +61,8 @@ simulated function DrawForts(Canvas C)
 		if (F == None || F.bDeleteMe)
 			continue;
 		F.DrawType = DT_Mesh;
+		if (Mode == 1)
+			F.bHidden = OldHidden[i] != 0;
 		if (Mode == 3)
 			F.DrawScale = OldDrawScale[i] * 3;
 		else
@@ -79,6 +84,7 @@ simulated function Remember(FortStandard F)
 	Fort[NumForts] = F;
 	OldDrawType[NumForts] = F.DrawType;
 	OldDrawScale[NumForts] = F.DrawScale;
+	OldHidden[NumForts] = byte(F.bHidden);
 	NumForts++;
 	// The map hid the flag, so the server never sent how it looks or moves.
 	if (F.Mesh == None)
