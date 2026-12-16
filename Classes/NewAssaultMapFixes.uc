@@ -128,7 +128,7 @@ function Apply(NewAssault G)
 			else if (N ~= "Mover16" || N ~= "Mover17" || N ~= "Mover18" || N ~= "Mover19")
 				A.SetCollision(false);
 		}
-		else if (Map ~= "AS-Ballistic") {
+		else if (Map ~= "AS-Ballistic" || Map ~= "AS-Ballistic_pu") {
 			if (N ~= "FortStandard3") {
 				FortStandard(A).FortName = "Nuclear strike";
 				FortStandard(A).DestroyedMessage = "underway!";
