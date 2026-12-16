@@ -25,6 +25,7 @@ Stock Assault for Unreal Tournament 469 plus the gameplay League Assault servers
 * **Throwing armour to a teammate.** `mutate throwarmor` drops the first armour you carry. `mutate throwarmor 1` drops thigh pads, `2` body armour and `3` a shield belt. `throwarmour` works too. League Assault's plain `throwarmor` and `throwarmour` commands work as well, so old binds keep working. To bind it to G type `set input G throwarmor` in the console.
 * **Map fixes.** Crushing movers, objective names and order, spawn points, pickups and cannons on Frigate, Rook, Overlord, Mazon, HiSpeed, Lavafort][, Bridge, Ballistic, Asthenosphere, OceanFloor, OceanFloorAL, RiverbedAL, Riverbed]l[AL, GuardiaAL, GolgothaAL and AutoRIP. On every map players can't open movers by grabbing them. Objectives players complete by reaching them never stop shots, and reaching them still completes them.
 * **More map fixes from MapFixesLA.** Ballistic's team teleporter turns off again, and invisible walls close gaps at the warehouse pillars, the arch and the loading bay pillar tops. A player in Ballistic's warehouse corner shows for everyone. Desolate][ gets solid pipe columns, an invisible floor piece and League Assault's order of attacker spawn points. GolgothaAL pushes players off the blood wall in the dungeons, and players in two outside spots show for everyone who can see them. Overlord's beach walls are high enough that nobody gets over them. Walls and resized pieces are the same on the server and on every player's machine.
+* **Pickups that appear during the map, from MapFixesLA.** Ballistic gets a shield belt 10 seconds after the Generator. Body armour appears on Desolate][ after the Lower Levels, in Riverbed]l[AL's truck after the Compressor and at TheDungeon]l[AL's boots 10 seconds after the skull lock. TheProjectEXT5 has a rocket launcher on the bridge under the panel shield switch and rockets near the switch. Once there they respawn like any other pickup.
 
 Everything else is stock Assault: two parts, the attackers' time to beat, objectives, end cameras.
 
@@ -99,7 +100,7 @@ Set a time to 0 to turn spawn protection off for that side. Each `ProtectionOver
 * `Classes/NewAssaultHUDOverlay.uc` draws the extended HUD and the FortStandards flags on the player's screen.
 * `Classes/NewAssaultMenu.uc` and `Classes/NewAssaultMenuClient.uc` are the NewAssault window.
 * `Classes/NewAssaultScoreBoard.uc` is the stock Assault scoreboard with the mute tag and the objective list. `Classes/NewAssaultMuteList.uc` tells every player who has muted chat.
-* `Classes/NewAssaultMapFixes.uc` holds the map fixes. It runs once when a map loads. `NewAssaultBlocker.uc`, `NewAssaultMapCollision.uc` and `NewAssaultRelevancyTrigger.uc` are the pieces it places.
+* `Classes/NewAssaultMapFixes.uc` holds the map fixes. It runs once when a map loads. `NewAssaultBlocker.uc`, `NewAssaultMapCollision.uc`, `NewAssaultRelevancyTrigger.uc` and `NewAssaultItemSpawner.uc` are the pieces it places.
 * `build.sh` compiles the package on a Mac.
 
 ## Building
@@ -121,7 +122,7 @@ NewAssault builds on the work of the utassault.net community. Thanks to everyone
 * **[League Assault](https://github.com/Sizzl/LeagueAssault)** by the Advanced Assault project team at [utassault.net](https://www.utassault.net). Sizzl (timo) keeps it up today. It grew out of the Eavy Assault Plus mutator. NewAssault's map fixes, spawn protection, spawn points, starting weapons, team switching, who defends next, team pauses, match mode and extended HUD follow it. Apache License 2.0.
 * **League Assault 1.40** ([headers](https://github.com/Sizzl/LeagueAS140), [download](https://www.utassault.net/leagueas/files/LeagueAS140.zip)) by the same team. Show FortStandards, Mute Mode, No Minigun Muzzle Flash, their wording and the MUTE tag on the scoreboard work like its options. NewAssault uses its own code for them.
 * **[ESP, Enhanced Spawn Protection](https://github.com/Sizzl/ESP)** by Sizzl (timo). The spawn protection list per map, its format and the 2 and 1 second times come from it. MIT License, Copyright (c) 2021 Sizzl.
-* **[MapFixesLA](https://github.com/Sizzl/MapFixesLA)** by Sizzl (timo) and cratos of utassault.net. It started from the ASPlus Assault Addon by '//3iRd(o). The fixes for Ballistic, Desolate][, GolgothaAL and Overlord's beach walls come from it. MIT License, Copyright (c) 2020 Sizzl.
+* **[MapFixesLA](https://github.com/Sizzl/MapFixesLA)** by Sizzl (timo) and cratos of utassault.net. It started from the ASPlus Assault Addon by '//3iRd(o). The fixes for Ballistic, Desolate][, GolgothaAL and Overlord's beach walls come from it. The pickups that appear during the map come from Ulv's [add-project-and-saqqara-changes](https://github.com/bondeulv/MapFixesLA/tree/add-project-and-saqqara-changes) branch. MIT License, Copyright (c) 2020 Sizzl.
 
 ## License
 

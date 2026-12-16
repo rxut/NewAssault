@@ -1,7 +1,9 @@
 // Map fixes League Assault servers play with: crushing movers, objective names and order,
 // starts, pickups and cannons on 15 Assault maps, plus two fixes for every map.
 // Ported from League Assault's ServerSideModule (github.com/Sizzl/LeagueAssault, Apache License 2.0).
-// Plus MapFixesLA's fixes for AS-Ballistic, AS-Desolate][, AS-GolgothaAL and AS-Overlord.
+// Plus MapFixesLA's fixes for AS-Ballistic, AS-Desolate][, AS-GolgothaAL and AS-Overlord,
+// and its item spawns for AS-Ballistic, AS-Desolate][, AS-Riverbed]l[AL, AS-TheDungeon]l[AL
+// and AS-TheProjectEXT5.
 class NewAssaultMapFixes extends Info;
 
 function Apply(NewAssault G)
@@ -254,7 +256,8 @@ function Apply(NewAssault G)
 }
 
 // The fixes MapFixesLA turns on by default for maps on the servers (github.com/Sizzl/MapFixesLA,
-// MIT License, Copyright (c) 2020 Sizzl, by timo and cratos at utassault.net).
+// MIT License, Copyright (c) 2020 Sizzl, by timo and cratos at utassault.net). The item spawns
+// come from Ulv's branch (github.com/bondeulv/MapFixesLA, add-project-and-saqqara-changes).
 function ApplyMapFixesLA(string Map)
 {
 	local Dispatcher D;
@@ -286,6 +289,8 @@ function ApplyMapFixesLA(string Map)
 		// From MapFixesLA's LAS140 tweaks: a player in the warehouse corner is sent to everyone,
 		// so nobody vanishes there.
 		Spawn(class'NewAssaultRelevancyTrigger',,, vect(-784,-3254,-689)).SetCollisionSize(250, 80);
+		// A shield belt 10 seconds after the Generator.
+		ItemAt(class'UT_ShieldBelt', vect(-778.608215,-377.934814,-1006.903076), rot(0,0,0), 'powerdestroyed', 10);
 	}
 	else if (Map ~= "AS-Desolate][") {
 		Block(vect(-1673.08,2372.74,-894.18), 1400, 10);
@@ -306,6 +311,8 @@ function ApplyMapFixesLA(string Map)
 				D.OutEvents[1] = 'A1';
 			}
 		}
+		// Body armour after the Lower Levels.
+		ItemAt(class'Armor2', vect(-5275.133789,-477.6875,-1106.479858), rot(0,0,0), 'dis1', 0);
 	}
 	else if (Map ~= "AS-GolgothaAL") {
 		// Two spots where a player didn't show for players who could see them.
@@ -323,6 +330,27 @@ function ApplyMapFixesLA(string Map)
 	}
 	else if (Map ~= "AS-Overlord")
 		Spawn(class'NewAssaultMapCollision');
+	else if (Map ~= "AS-Riverbed]l[AL")
+		// Body armour in the truck after the Compressor.
+		ItemAt(class'Armor2', vect(-2340.212158,-3763.42041,975.493347), rot(0,0,0), 'DP2', 0);
+	else if (Map ~= "AS-TheDungeon]l[AL")
+		// Body armour at the boots 10 seconds after the skull lock.
+		ItemAt(class'Armor2', vect(11218.932617,11338.771484,1018.700195), rot(0,0,0), 'skullboom', 10);
+	else if (Map ~= "AS-TheProjectEXT5") {
+		// A rocket launcher on the bridge under the panel shield switch and rockets near the switch.
+		Spawn(class'UT_Eightball',,, vect(-1227.281006,-5216.09375,1007.294189), rot(0,-48884,0));
+		Spawn(class'RocketPack',,, vect(-1232.739258,-5205.072266,1268.9729));
+	}
+}
+
+function ItemAt(class<Inventory> C, vector Where, rotator R, name Event, float Delay)
+{
+	local NewAssaultItemSpawner S;
+
+	S = Spawn(class'NewAssaultItemSpawner',,, Where, R);
+	S.SpawnClass = C;
+	S.Tag = Event;
+	S.SpawnDelay = Delay;
 }
 
 function float KickerX(int i)
