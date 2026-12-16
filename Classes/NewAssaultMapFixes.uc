@@ -268,7 +268,7 @@ function ApplyMapFixesLA(string Map)
 	local Mover M;
 	local int i;
 
-	if (Map ~= "AS-Ballistic") {
+	if (Map ~= "AS-Ballistic" || Map ~= "AS-Ballistic_pu") {
 		// The teleporter dispatcher turned on "teamtele" and then a misspelled event,
 		// so the teleporter never turned off again.
 		foreach AllActors(class'Dispatcher', D)
@@ -318,7 +318,7 @@ function ApplyMapFixesLA(string Map)
 		// Body armour after the Lower Levels.
 		ItemAt(class'Armor2', vect(-5275.133789,-477.6875,-1106.479858), rot(0,0,0), 'dis1', 0);
 	}
-	else if (Map ~= "AS-GolgothaAL") {
+	else if (Map ~= "AS-GolgothaAL" || Map ~= "AS-Golgotha_pu") {
 		// Two spots where a player didn't show for players who could see them.
 		Spawn(class'NewAssaultRelevancyTrigger',,, vect(-1120,-4960,-1312)).SetCollisionSize(600, 200);
 		Spawn(class'NewAssaultRelevancyTrigger',,, vect(-960,-5904,-1312)).SetCollisionSize(600, 200);
