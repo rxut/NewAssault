@@ -241,30 +241,39 @@ function NavigationPoint FindPlayerStart(Pawn Player, optional byte InTeam, opti
 function NavigationPoint PickStart(byte Side, NavigationPoint Fallback)
 {
 	local NavigationPoint N;
-	local PlayerStart S, Best;
-	local Pawn P;
-	local float Score, BestScore;
+	local NewAssaultPlayerStart M;
+	local PlayerStart Best;
+	local float BestScore;
 
-	for (N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint) {
-		S = PlayerStart(N);
-		if (S == None || S.bEnabled == false || S.TeamNumber != Side)
-			continue;
-		Score = 4000.0 * FRand();
-		if (S == LastStartSpot)
-			Score -= 6000.0;
-		for (P = Level.PawnList; P != None; P = P.NextPawn)
-			if (P.bIsPlayer && P.Health > 0 && P.IsA('Spectator') == false
-				&& VSize(P.Location - S.Location) < S.CollisionRadius + S.CollisionHeight)
-				Score -= 1000000.0;
-		if (Best == None || Score > BestScore) {
-			Best = S;
-			BestScore = Score;
-		}
-	}
+	for (N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint)
+		RateStart(PlayerStart(N), Side, Best, BestScore);
+	// Spawn points a map fix moved (NewAssaultMapFixes.MoveStart) aren't in the map's list.
+	foreach AllActors(class'NewAssaultPlayerStart', M)
+		RateStart(M, Side, Best, BestScore);
 	if (Best == None)
 		return Fallback;
 	LastStartSpot = Best;
 	return Best;
+}
+
+function RateStart(PlayerStart S, byte Side, out PlayerStart Best, out float BestScore)
+{
+	local Pawn P;
+	local float Score;
+
+	if (S == None || S.bEnabled == false || S.TeamNumber != Side)
+		return;
+	Score = 4000.0 * FRand();
+	if (S == LastStartSpot)
+		Score -= 6000.0;
+	for (P = Level.PawnList; P != None; P = P.NextPawn)
+		if (P.bIsPlayer && P.Health > 0 && P.IsA('Spectator') == false
+			&& VSize(P.Location - S.Location) < S.CollisionRadius + S.CollisionHeight)
+			Score -= 1000000.0;
+	if (Best == None || Score > BestScore) {
+		Best = S;
+		BestScore = Score;
+	}
 }
 
 // Hammer and two Enforcers, the second one bringing the ammo,

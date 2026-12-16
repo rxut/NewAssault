@@ -3,7 +3,9 @@
 // Ported from League Assault's ServerSideModule (github.com/Sizzl/LeagueAssault, Apache License 2.0).
 // Plus MapFixesLA's fixes for AS-Ballistic, AS-Desolate][, AS-GolgothaAL and AS-Overlord,
 // its item spawns for AS-Ballistic, AS-Desolate][, AS-Riverbed]l[AL, AS-TheDungeon]l[AL
-// and AS-TheProjectEXT5, and its pickup changes for AS-BridgePV_beta8 and AS-SaqqaraPE_beta4a1.
+// and AS-TheProjectEXT5, its pickup changes for AS-BridgePV_beta8 and AS-SaqqaraPE_beta4a1, and
+// its fixes for AS-Bridge, AS-Coldersteel, AS-Golgotha][AL, AS-RocketCommandSE, AS-Saqqara,
+// AS-SnowdunesAL_preview and the AS-TheDungeon]l[ betas.
 class NewAssaultMapFixes extends Info;
 
 function Apply(NewAssault G)
@@ -263,6 +265,7 @@ function ApplyMapFixesLA(string Map)
 	local Dispatcher D;
 	local Kicker K;
 	local Inventory Inv;
+	local Mover M;
 	local int i;
 
 	if (Map ~= "AS-Ballistic") {
@@ -361,6 +364,275 @@ function ApplyMapFixesLA(string Map)
 	else if (Map ~= "AS-SaqqaraPE_beta4a1")
 		// A rocket launcher on the bridge under the panel shield switch.
 		Spawn(class'UT_Eightball',,, vect(-422.773407,3849.777588,-151), rot(-332,-11696,0));
+	else if ((Left(Map, 10) ~= "AS-Saqqara") && !(Left(Map, 12) ~= "AS-SaqqaraPE"))
+		Spawn(class'NewAssaultMusicOff');
+	else if (Map ~= "AS-Coldersteel")
+		FixColdersteel();
+	else if (Map ~= "AS-RocketCommandSE")
+		FixRocketCommandSE();
+	else if (Map ~= "AS-Golgotha][AL") {
+		// Gaps by the frame.
+		Block(vect(-4217.195801,3266.204590,-1162.392578), 60, 10);
+		Block(vect(-4253.23291,3308.805908,-1162.392578), 60, 10);
+		Block(vect(-4253.098145,3200.064453,-1162.392578), 60, 10);
+		Block(vect(-4274.643066,3132.049805,-1162.392578), 60, 10);
+		Block(vect(-4284.736816,3052.366943,-1162.392578), 60, 10);
+		Spawn(class'NewAssaultMapCollision');
+	}
+	else if (Map ~= "AS-SnowdunesAL_preview") {
+		Block(vect(4156.974609,-2480.983887,-653), 240, 15);
+		Block(vect(4032.196533,-2296.87915,-653), 240, 15);
+		Block(vect(4094.547363,-2373.578369,-653), 240, 15);
+		Block(vect(3901.788574,-2187.179932,-653), 240, 15);
+		Block(vect(3839.057617,-2041.466553,-653), 200, 15);
+	}
+	else if (Map ~= "AS-TheDungeon]l[beta2_e" || Map ~= "AS-Dungeon]l[ALbeta2" || Map ~= "AS-TheDungeon]l[beta2") {
+		// The door stays open once opened.
+		foreach AllActors(class'Mover', M)
+			if (M.Name == 'Mover3') {
+				M.MoverEncroachType = ME_CrushWhenEncroach;
+				M.StayOpenTime = 99999;
+				M.InitialState = 'TriggerOpenTimed';
+			}
+		foreach AllActors(class'Dispatcher', D)
+			if (D.Name == 'Dispatcher7')
+				D.Destroy();
+	}
+	if (Map ~= "AS-Bridge")
+		FixBridge();
+}
+
+// Solid trees with a wall under each, and players at six spots show for everyone.
+function FixBridge()
+{
+	local Decoration T;
+
+	foreach AllActors(class'Decoration', T)
+		if (T.IsA('Tree2') || T.IsA('Tree3') || T.IsA('Tree4'))
+			Block(T.Location - vect(0,0,325), 20 * T.DrawScale, 200);
+	Spawn(class'NewAssaultMapCollision');
+	Spawn(class'NewAssaultRelevancyTrigger',,, vect(734,-5712,144)).SetCollisionSize(30, 30);
+	Spawn(class'NewAssaultRelevancyTrigger',,, vect(686.426147,-5712,144)).SetCollisionSize(30, 30);
+	Spawn(class'NewAssaultRelevancyTrigger',,, vect(155.852341,-5728,144)).SetCollisionSize(40, 30);
+	Spawn(class'NewAssaultRelevancyTrigger',,, vect(273.278503,-5712,144)).SetCollisionSize(25, 30);
+	Spawn(class'NewAssaultRelevancyTrigger',,, vect(638,-5712,144)).SetCollisionSize(30, 30);
+	Spawn(class'NewAssaultRelevancyTrigger',,, vect(221,-5728,128)).SetCollisionSize(35, 30);
+}
+
+function FixRocketCommandSE()
+{
+	local FortStandard F;
+	local Actor A;
+	local Mover M;
+	local NewAssaultBlocker B;
+	local int i;
+
+	if (Level.Title != "Rocket Command [Second Edition]")
+		return;
+	foreach AllActors(class'FortStandard', F) {
+		if (F.Name == 'FortStandard9')
+			F.SetLocation(vect(-13110.313477,-2717.143555,106.599998));
+		else if (F.Name == 'FortStandard17')
+			F.SetLocation(vect(-5616.643066,-4362.471191,-590.89917));
+		else if (F.Name == 'FortStandard25')
+			F.SetLocation(vect(-14446.114258,1052.59668,100.599998));
+		else if (F.Name == 'FortStandard26') {
+			F.SetLocation(vect(-10915.303711,-2594.994629,534.496704));
+			F.SetCollisionSize(30, 30);
+		}
+	}
+	foreach AllActors(class'Actor', A) {
+		if (A.Name == 'ShockRifle4')
+			A.Destroy();
+		else if (A.Name == 'BulletBox5')
+			A.SetLocation(vect(8434.818359,5831.952148,36.099785));
+		else if (A.Name == 'BulletBox6')
+			A.SetLocation(vect(8478.554688,5734.411133,35.099937));
+		else if (A.Name == 'TeamTrigger2')
+			A.SetCollisionSize(30, 20);
+	}
+	Spawn(class'PulseGun',,, vect(-4130,-1820,-617));
+	foreach AllActors(class'Mover', M)
+		if (M.Name == 'Mover66' || M.Name == 'Mover53') {
+			M.MoveTime = 0.5;
+			M.bDamageTriggered = true;
+			M.StayOpenTime = 6;
+		}
+	// Walls at the side door that go away when it opens.
+	for (i = 0; i < 4; i++) {
+		if (i == 0)
+			B = Spawn(class'NewAssaultBlocker',,, vect(-8310,-500,-550));
+		else
+			B = Spawn(class'NewAssaultBlocker',,, vect(-8444,-430,-520) + vect(28,0,0) * (i - 1));
+		if (B == None)
+			continue;
+		if (i == 0)
+			B.SetCollisionSize(55, 150);
+		else
+			B.SetCollisionSize(70, 150);
+		B.Tag = 'SideDoorDisp';
+	}
+}
+
+function FixColdersteel()
+{
+	local Actor A;
+	local SpecialEvent SE;
+	local TeamTrigger TT;
+	local string N;
+
+	Spawn(class'NewAssaultDefenderDeath',,, vect(-16069,-6966,-1213)).SetCollisionSize(250, 1000);
+	Spawn(class'NewAssaultDefenderDeath',,, vect(-16069,-9399,-1213)).SetCollisionSize(250, 1000);
+	Still(class'UT_Eightball', vect(-16080,-6740,-1250), rot(0,624,0));
+	Spawn(class'RocketPack',,, vect(-16290,-6720,-1250), rot(0,-1000,0));
+	Spawn(class'RocketPack',,, vect(-16344,-6720,-1250), rot(0,-1000,0));
+	Still(class'UT_Eightball', vect(-16085,-9660,-1250), rot(0,300,0));
+	Spawn(class'RocketPack',,, vect(-16350,-9640,-1250), rot(0,-500,0));
+	Spawn(class'RocketPack',,, vect(-16295,-9640,-1250), rot(0,-500,0));
+	Still(class'SniperRifle', vect(-10450,-8650,-2080), rot(0,624,0));
+	Still(class'BulletBox', vect(-10350,-8650,-2060), rot(0,624,0));
+	Still(class'BulletBox', vect(-10550,-8650,-2130), rot(0,624,0));
+	Still(class'UT_Eightball', vect(-850,-620,-990), rot(0,624,0));
+	Spawn(class'RocketPack',,, vect(-840,-665,-990));
+	Spawn(class'RocketPack',,, vect(-840,-570,-990));
+	A = Spawn(class'ThighPads',,, vect(-1310.788208,40,-964.191406));
+	if (A != None)
+		Inventory(A).RespawnTime = 20;
+	Still(class'Minigun2', vect(-4510,-5600,-1250), rot(16500,0,0));
+	// Everyone is told when attackers reach the roof.
+	SE = Spawn(class'SpecialEvent');
+	SE.bBroadcast = true;
+	SE.Message = "Attackers are on the roof";
+	SE.Tag = 'RoofWarning';
+	TT = Spawn(class'TeamTrigger',,, vect(5550,350,-110));
+	TT.SetCollisionSize(1800, 120);
+	TT.Team = 0;
+	TT.RepeatTriggerTime = 5;
+	TT.Event = 'RoofWarning';
+
+	foreach AllActors(class'Actor', A) {
+		N = Mid(string(A), InStr(string(A), ".") + 1);
+		if (N ~= "Mover48" || N ~= "Mover52")
+			Mover(A).MoverEncroachType = ME_IgnoreWhenEncroach;
+		else if (N ~= "PlayerStart5") MoveStart(A, vect(-10794,-8140,-2142), rot(0,3008,0));
+		else if (N ~= "PlayerStart67") MoveStart(A, vect(-10794,-8451,-2142), rot(0,3008,0));
+		else if (N ~= "PlayerStart1") MoveStart(A, vect(-7700,-9030,-1624), rot(0,179720,0));
+		else if (N ~= "PlayerStart66") MoveStart(A, vect(-7866,-9530,-1495), rot(0,-39052,0));
+		else if (N ~= "PlayerStart11") MoveStart(A, vect(-7766,-9530,-1495), rot(0,-39052,0));
+		else if (N ~= "PlayerStart12") MoveStart(A, vect(-7666,-9530,-1495), rot(0,-39052,0));
+		else if (N ~= "PlayerStart13") MoveStart(A, vect(-7566,-9530,-1495), rot(0,-39052,0));
+		else if (N ~= "PlayerStart21") MoveStart(A, vect(-7650,-8281,-1495), rot(0,97484,0));
+		else if (N ~= "PlayerStart3") MoveStart(A, vect(-7650,-8381,-1495), rot(0,97484,0));
+		else if (N ~= "PlayerStart65") MoveStart(A, vect(-7650,-8181,-1495), rot(0,97484,0));
+		else if (N ~= "PlayerStart47") MoveStart(A, vect(-1115.233887,291.258667,-957.90863), rot(0,-30812,0));
+		else if (N ~= "PlayerStart52") MoveStart(A, vect(-1145.233887,391.258667,-957.90863), rot(0,-30812,0));
+		else if (N ~= "PlayerStart48") MoveStart(A, vect(-1015.233887,300,-957.90863), rot(0,101348,0));
+		else if (N ~= "PlayerStart38") MoveStart(A, vect(-1015.233887,391.258667,-957.90863), rot(0,101348,0));
+		else if (N ~= "PlayerStart30") MoveStart(A, vect(-800,410,-957.9198), rot(0,101348,0));
+		else if (N ~= "PlayerStart51") MoveStart(A, vect(-900,410,-957.9198), rot(0,101348,0));
+		else if (N ~= "PlayerStart49") MoveStart(A, vect(-870,480,-957.9198), rot(0,101348,0));
+		else if (N ~= "PlayerStart50") MoveStart(A, vect(-870,340,-957.9198), rot(0,101348,0));
+		else if (N ~= "PlayerStart56") MoveStart(A, vect(6540,-800,-919), rot(0,23776,0));
+		else if (N ~= "PlayerStart62") MoveStart(A, vect(6630,-890,-919), rot(0,23776,0));
+		else if (N ~= "PlayerStart69") MoveStart(A, vect(6748.633789,1775.126709,-919.900208), rot(0,-25796,0));
+		else if (N ~= "PlayerStart68") MoveStart(A, vect(6647.633789,1675.126709,-919.900208), rot(0,-25796,0));
+		else if (N ~= "PlayerStart64") MoveStart(A, vect(6517.633789,1555.126709,-919.900208), rot(0,-25796,0));
+		else if (A.IsA('TeamCannon') || A.IsA('MinigunCannon') || A.IsA('UDamage') || A.IsA('UT_invisibility'))
+			A.Destroy();
+		else if (N ~= "Rocketpack23" || N ~= "Rocketpack24" || N ~= "Rocketpack25" || N ~= "Rocketpack26"
+			|| N ~= "Rocketpack27" || N ~= "Rocketpack28" || N ~= "Rocketpack4" || N ~= "Rocketpack5"
+			|| N ~= "Bladehopper8" || N ~= "Bladehopper9" || N ~= "Bladehopper11" || N ~= "Bladehopper13"
+			|| N ~= "Miniammo5" || N ~= "Miniammo17" || N ~= "ShockCore4" || N ~= "ShockCore6"
+			|| N ~= "FlakAmmo6" || N ~= "FlakAmmo8" || N ~= "TarydiumBarrel")
+			A.Destroy();
+		else if (N ~= "ShockRifle3") {
+			A.SetLocation(vect(-4602,-5250,-1271));
+			A.SetRotation(rot(0,0,0));
+		}
+		else if (N ~= "ShockCore9") A.SetLocation(vect(-4602,-5290,-1259));
+		else if (N ~= "ShockCore7") A.SetLocation(vect(-4602,-5210,-1259));
+		else if (N ~= "Armor4") A.SetLocation(vect(-4554,-4520,-1249.909424));
+		else if (N ~= "Dispatcher0") {
+			Dispatcher(A).OutEvents[0] = 'attackerStart2';
+			Dispatcher(A).OutEvents[1] = 'attackerStart1';
+			Dispatcher(A).OutEvents[2] = 'defenderStart2';
+			Dispatcher(A).OutEvents[3] = 'defenderStart1b';
+			Dispatcher(A).OutEvents[4] = 'defenderStart1';
+		}
+		else if (N ~= "Dispatcher1") {
+			Dispatcher(A).OutEvents[0] = 'attackerStart4';
+			Dispatcher(A).OutEvents[1] = 'attackerStart3';
+			Dispatcher(A).OutEvents[2] = 'defenderStart4';
+			Dispatcher(A).OutEvents[3] = 'defenderStart3';
+		}
+		else if (N ~= "Dispatcher2") {
+			Dispatcher(A).OutEvents[0] = 'attackerStart3';
+			Dispatcher(A).OutEvents[1] = 'attackerStart2';
+			Dispatcher(A).OutEvents[2] = 'defenderStart3';
+			Dispatcher(A).OutEvents[3] = 'defenderStart2';
+		}
+		else if (N ~= "Dispatcher3") {
+			Dispatcher(A).OutEvents[0] = 'attackerStart5';
+			Dispatcher(A).OutEvents[1] = 'attackerStart4';
+			Dispatcher(A).OutEvents[2] = 'defenderStart5';
+			Dispatcher(A).OutEvents[3] = 'defenderStart4';
+		}
+		else if (N ~= "Dispatcher4") {
+			Dispatcher(A).OutEvents[0] = 'defenderStart1b';
+			Dispatcher(A).OutEvents[1] = 'defenderStart1a';
+		}
+		else if (N ~= "FortStandard0") {
+			FortStandard(A).FortName = "Laser fence";
+			FortStandard(A).DestroyedMessage = "deactivated";
+		}
+		else if (N ~= "FortStandard1") {
+			FortStandard(A).FortName = "Hanger door release 1";
+			FortStandard(A).DestroyedMessage = "engaged";
+		}
+		else if (N ~= "FortStandard2") {
+			FortStandard(A).FortName = "Hanger door release 2";
+			FortStandard(A).DestroyedMessage = "engaged";
+		}
+		else if (N ~= "FortStandard3") {
+			FortStandard(A).FortName = "The crew quarters";
+			FortStandard(A).DestroyedMessage = "are now accessable";
+		}
+		else if (N ~= "FortStandard9") {
+			FortStandard(A).FortName = "The Snowfield";
+			FortStandard(A).DestroyedMessage = "has been reached";
+		}
+		else if (N ~= "FortStandard12")
+			A.SetLocation(vect(9000,400,-600));
+	}
+}
+
+// A pickup that stays still instead of turning.
+function Still(class<Inventory> C, vector Where, rotator R)
+{
+	local Inventory I;
+
+	I = Spawn(C,,, Where, R);
+	if (I != None)
+		I.bRotatingPickup = false;
+}
+
+// Map spawn points can't move: this one is turned off and gets a copy at the new spot.
+// The old one also loses its tag, so the map's events switch only the copy.
+function MoveStart(Actor A, vector Where, rotator R)
+{
+	local PlayerStart S;
+	local NewAssaultPlayerStart C;
+
+	S = PlayerStart(A);
+	if (S == None)
+		return;
+	C = Spawn(class'NewAssaultPlayerStart',, S.Tag, Where, R);
+	if (C == None)
+		return;
+	C.TeamNumber = S.TeamNumber;
+	C.bEnabled = S.bEnabled;
+	S.bEnabled = false;
+	S.Tag = 'NewAssaultMovedStart';
 }
 
 function ItemAt(class<Inventory> C, vector Where, rotator R, name Event, float Delay)

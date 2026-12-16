@@ -29,6 +29,16 @@ simulated function PostBeginPlay()
 		else if (Map ~= "AS-Overlord" && A.IsA('BlockAll') && N != "BlockAll6")
 			// The walls along the beach, made high enough that nobody gets over them.
 			A.SetCollisionSize(450, 10000);
+		else if (Map ~= "AS-Bridge" && (A.IsA('Tree2') || A.IsA('Tree3') || A.IsA('Tree4'))) {
+			// Trees players went through or got stuck in.
+			A.SetCollision(true, true, true);
+			A.SetCollisionSize(20 * A.DrawScale, 160);
+		}
+		else if (Map ~= "AS-Golgotha][AL" && (A.Name == 'Light420' || A.IsA('TriggerLight'))) {
+			// Lights that cost players a lot of frames.
+			A.LightType = LT_None;
+			A.bDynamicLight = false;
+		}
 	}
 }
 
