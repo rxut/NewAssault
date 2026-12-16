@@ -4,7 +4,7 @@
 // Plus MapFixesLA's fixes for AS-Ballistic, AS-Desolate][, AS-GolgothaAL and AS-Overlord,
 // its item spawns for AS-Ballistic, AS-Desolate][, AS-Riverbed]l[AL, AS-TheDungeon]l[AL
 // and AS-TheProjectEXT5, its pickup changes for AS-BridgePV_beta8 and AS-SaqqaraPE_beta4a1, and
-// its fixes for AS-Bridge, AS-Coldersteel, AS-Golgotha][AL, AS-RocketCommandSE, AS-Saqqara,
+// its fixes for AS-Bridge, AS-Coldersteel, AS-Golgotha][AL (its roof walls also on AS-Golgotha][XT5), AS-RocketCommandSE, AS-Saqqara,
 // AS-SnowdunesAL_preview and the AS-TheDungeon]l[ betas.
 class NewAssaultMapFixes extends Info;
 
@@ -338,7 +338,7 @@ function ApplyMapFixesLA(string Map)
 		// Body armour in the truck after the Compressor.
 		ItemAt(class'Armor2', vect(-2340.212158,-3763.42041,975.493347), rot(0,0,0), 'DP2', 0);
 	else if (Map ~= "AS-TheDungeon]l[AL")
-		// Body armour at the boots 10 seconds after the skull lock.
+		// Body armour at the boots 10 seconds after the skull lock's dispatcher fires skullboom.
 		ItemAt(class'Armor2', vect(11218.932617,11338.771484,1018.700195), rot(0,0,0), 'skullboom', 10);
 	else if (Map ~= "AS-TheProjectEXT5") {
 		// A rocket launcher on the bridge under the panel shield switch and rockets near the switch.
@@ -370,8 +370,8 @@ function ApplyMapFixesLA(string Map)
 		FixColdersteel();
 	else if (Map ~= "AS-RocketCommandSE")
 		FixRocketCommandSE();
-	else if (Map ~= "AS-Golgotha][AL") {
-		// Gaps by the frame.
+	else if (Map ~= "AS-Golgotha][AL" || Map ~= "AS-Golgotha][XT5") {
+		// The hole in the roof at the start. Golgotha][XT5 has the same hole (Ulv).
 		Block(vect(-4217.195801,3266.204590,-1162.392578), 60, 10);
 		Block(vect(-4253.23291,3308.805908,-1162.392578), 60, 10);
 		Block(vect(-4253.098145,3200.064453,-1162.392578), 60, 10);
