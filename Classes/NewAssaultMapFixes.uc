@@ -2,8 +2,8 @@
 // starts, pickups and cannons on 15 Assault maps, plus two fixes for every map.
 // Ported from League Assault's ServerSideModule (github.com/Sizzl/LeagueAssault, Apache License 2.0).
 // Plus MapFixesLA's fixes for AS-Ballistic, AS-Desolate][, AS-GolgothaAL and AS-Overlord,
-// and its item spawns for AS-Ballistic, AS-Desolate][, AS-Riverbed]l[AL, AS-TheDungeon]l[AL
-// and AS-TheProjectEXT5.
+// its item spawns for AS-Ballistic, AS-Desolate][, AS-Riverbed]l[AL, AS-TheDungeon]l[AL
+// and AS-TheProjectEXT5, and its pickup changes for AS-BridgePV_beta8 and AS-SaqqaraPE_beta4a1.
 class NewAssaultMapFixes extends Info;
 
 function Apply(NewAssault G)
@@ -262,6 +262,7 @@ function ApplyMapFixesLA(string Map)
 {
 	local Dispatcher D;
 	local Kicker K;
+	local Inventory Inv;
 	local int i;
 
 	if (Map ~= "AS-Ballistic") {
@@ -341,6 +342,25 @@ function ApplyMapFixesLA(string Map)
 		Spawn(class'UT_Eightball',,, vect(-1227.281006,-5216.09375,1007.294189), rot(0,-48884,0));
 		Spawn(class'RocketPack',,, vect(-1232.739258,-5205.072266,1268.9729));
 	}
+	else if (Map ~= "AS-BridgePV_beta8") {
+		// Three bullet boxes become rifle shells, the defenders' belt becomes body armour.
+		foreach AllActors(class'Inventory', Inv) {
+			if (Inv.Name == 'BulletBox3' || Inv.Name == 'BulletBox4' || Inv.Name == 'BulletBox11') {
+				Level.Game.BaseMutator.ReplaceWith(Inv, "Botpack.RifleShell");
+				Remove(Inv);
+			} else if (Inv.Name == 'UT_ShieldBelt0') {
+				Level.Game.BaseMutator.ReplaceWith(Inv, "Botpack.Armor2");
+				Remove(Inv);
+			}
+		}
+		// A big health pack in the box at the attackers' start and a rocket launcher
+		// by the sniper rifle and flak cannon at the underwater teleporter exit.
+		Spawn(class'HealthPack',,, vect(-3120.438721,581.074585,792.103943));
+		Spawn(class'UT_Eightball',,, vect(295.72644,-448.705444,-1373.900024));
+	}
+	else if (Map ~= "AS-SaqqaraPE_beta4a1")
+		// A rocket launcher on the bridge under the panel shield switch.
+		Spawn(class'UT_Eightball',,, vect(-422.773407,3849.777588,-151), rot(-332,-11696,0));
 }
 
 function ItemAt(class<Inventory> C, vector Where, rotator R, name Event, float Delay)
