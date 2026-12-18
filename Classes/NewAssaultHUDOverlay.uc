@@ -149,12 +149,13 @@ simulated function Draw(Canvas C)
 	}
 }
 
-// Under the teams: "Objectives", then the done ones (and who did them) on the left and
-// the open ones on the right, ending above the scoreboard's bottom lines. A column alone is centred.
+// Under the teams, as on League Assault: "Objectives", then the objectives in map order,
+// one in each half of the screen in turn. Each name is gold and centred, with who completed
+// it in green or "Not completed" in red under it. The list ends above the scoreboard's bottom lines.
 simulated function DrawScoreboardObjectives(Canvas C)
 {
-	local float XL, YL, TitleYL, Y, Top, LeftX, RightX;
-	local int i, n, Done, Open, Rows, Size;
+	local float XL, YL, TitleYL, Y, Top, X;
+	local int i, n, Rows, Size;
 	local ChallengeHUD H;
 
 	if (Info == None || PlayerPawn(Owner) == None)
@@ -163,11 +164,7 @@ simulated function DrawScoreboardObjectives(Canvas C)
 		n++;
 	if (n == 0)
 		return;
-	for (i = 0; i < n; i++)
-		if (Info.ObjectiveDone[i] != 0)
-			Done++;
-	Open = n - Done;
-	Rows = Max(Done, Open);
+	Rows = (n + 1) / 2;
 
 	H = ChallengeHUD(PlayerPawn(Owner).myHUD);
 	C.Style = ERenderStyle.STY_Normal;
@@ -177,29 +174,30 @@ simulated function DrawScoreboardObjectives(Canvas C)
 		C.StrLen("X", XL, TitleYL);
 		ListFont(C, H, Size, false);
 		C.StrLen("X", XL, YL);
-		if (TitleYL * 1.5 + Rows * YL * 1.3 <= C.ClipY * 0.36)
+		if (TitleYL * 1.5 + Rows * YL * 2.4 <= C.ClipY * 0.36)
 			break;
 	}
-	Top = C.ClipY * 0.88 - TitleYL * 1.5 - Rows * YL * 1.3;
+	Top = C.ClipY * 0.88 - TitleYL * 1.5 - Rows * YL * 2.4;
 
 	ListFont(C, H, Size, true);
 	Y = Top;
 	Centred(C, C.ClipX / 2, Y, TitleYL, Gold, "Objectives");
 	ListFont(C, H, Size, false);
-	LeftX = C.ClipX * 0.3;
-	RightX = C.ClipX * 0.7;
-	if (Done == 0)
-		RightX = C.ClipX / 2;
-	if (Open == 0)
-		LeftX = C.ClipX / 2;
-	Y = Top + TitleYL * 1.5;
-	for (i = 0; i < n; i++)
-		if (Info.ObjectiveDone[i] != 0)
-			Centred(C, LeftX, Y, YL * 1.3, Green, ObjectiveText(i));
-	Y = Top + TitleYL * 1.5;
-	for (i = 0; i < n; i++)
+	for (i = 0; i < n; i++) {
+		X = C.ClipX * 0.25;
+		if (i % 2 == 1)
+			X = C.ClipX * 0.75;
+		else if (n == 1)
+			X = C.ClipX / 2;
+		Y = Top + TitleYL * 1.5 + (i / 2) * YL * 2.4;
+		Centred(C, X, Y, YL, Gold, Info.ObjectiveName[i]);
 		if (Info.ObjectiveDone[i] == 0)
-			Centred(C, RightX, Y, YL * 1.3, Red, ObjectiveText(i));
+			Centred(C, X, Y, YL, Red, "Not completed");
+		else if (Info.ObjectiveBy[i] != "")
+			Centred(C, X, Y, YL, Green, "Completed by"@Info.ObjectiveBy[i]);
+		else
+			Centred(C, X, Y, YL, Green, "Completed");
+	}
 }
 
 // Size 0 is the biggest: the title in the huge font, the lines in the medium one.
