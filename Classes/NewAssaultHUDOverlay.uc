@@ -149,11 +149,13 @@ simulated function Draw(Canvas C)
 	}
 }
 
-// Centred, ending above the scoreboard's bottom lines (the bottom tenth of the screen).
+// Under the teams: "Objectives", then the done ones (and who did them) on the left and
+// the open ones on the right, ending above the scoreboard's bottom lines. A column alone is centred.
 simulated function DrawScoreboardObjectives(Canvas C)
 {
-	local float XL, YL, Y;
-	local int i, n;
+	local float XL, YL, TitleYL, Y, Top, LeftX, RightX;
+	local int i, n, Done, Open, Rows, Size;
+	local ChallengeHUD H;
 
 	if (Info == None || PlayerPawn(Owner) == None)
 		return;
@@ -161,14 +163,56 @@ simulated function DrawScoreboardObjectives(Canvas C)
 		n++;
 	if (n == 0)
 		return;
-
-	SmallFont(C);
-	C.Style = ERenderStyle.STY_Normal;
-	C.StrLen("X", XL, YL);
-	Y = C.ClipY * 0.86 - (n + 1) * YL;
-	Centred(C, Y, YL, Gold, "Objectives");
 	for (i = 0; i < n; i++)
-		Centred(C, Y, YL, ObjectiveColor(i), ObjectiveText(i));
+		if (Info.ObjectiveDone[i] != 0)
+			Done++;
+	Open = n - Done;
+	Rows = Max(Done, Open);
+
+	H = ChallengeHUD(PlayerPawn(Owner).myHUD);
+	C.Style = ERenderStyle.STY_Normal;
+	// The biggest size that fits between the middle of the screen and the bottom lines.
+	for (Size = 0; Size < 3; Size++) {
+		ListFont(C, H, Size, true);
+		C.StrLen("X", XL, TitleYL);
+		ListFont(C, H, Size, false);
+		C.StrLen("X", XL, YL);
+		if (TitleYL * 1.5 + Rows * YL * 1.3 <= C.ClipY * 0.36)
+			break;
+	}
+	Top = C.ClipY * 0.88 - TitleYL * 1.5 - Rows * YL * 1.3;
+
+	ListFont(C, H, Size, true);
+	Y = Top;
+	Centred(C, C.ClipX / 2, Y, TitleYL, Gold, "Objectives");
+	ListFont(C, H, Size, false);
+	LeftX = C.ClipX * 0.3;
+	RightX = C.ClipX * 0.7;
+	if (Done == 0)
+		RightX = C.ClipX / 2;
+	if (Open == 0)
+		LeftX = C.ClipX / 2;
+	Y = Top + TitleYL * 1.5;
+	for (i = 0; i < n; i++)
+		if (Info.ObjectiveDone[i] != 0)
+			Centred(C, LeftX, Y, YL * 1.3, Green, ObjectiveText(i));
+	Y = Top + TitleYL * 1.5;
+	for (i = 0; i < n; i++)
+		if (Info.ObjectiveDone[i] == 0)
+			Centred(C, RightX, Y, YL * 1.3, Red, ObjectiveText(i));
+}
+
+// Size 0 is the biggest: the title in the huge font, the lines in the medium one.
+simulated function ListFont(Canvas C, ChallengeHUD H, int Size, bool bTitle)
+{
+	if (H == None) {
+		C.Font = C.MedFont;
+		return;
+	}
+	if (bTitle)
+		C.Font = H.MyFonts.GetFontIndex(6 - Size, C.ClipX);
+	else
+		C.Font = H.MyFonts.GetFontIndex(4 - Size, C.ClipX);
 }
 
 simulated function SmallFont(Canvas C)
@@ -195,13 +239,13 @@ simulated function color ObjectiveColor(int i)
 	return Red;
 }
 
-simulated function Centred(Canvas C, out float Y, float YL, color Col, string S)
+simulated function Centred(Canvas C, float X, out float Y, float YL, color Col, string S)
 {
 	local float XL, H;
 
 	C.StrLen(S, XL, H);
 	C.DrawColor = Col;
-	C.SetPos((C.ClipX - XL) / 2, Y);
+	C.SetPos(X - XL / 2, Y);
 	C.DrawText(S, false);
 	Y += YL;
 }

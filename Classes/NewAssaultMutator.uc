@@ -75,6 +75,13 @@ function bool MutatorTeamMessage(Actor Sender, Pawn Receiver, PlayerReplicationI
 	}
 	if (IsMuted(Receiver, PRI))
 		return false;
+	// A team line starts with "(Team)", so it doesn't look like one everyone sees.
+	if (Type == 'TeamSay' && PRI != None && Receiver != None) {
+		if (NextMessageMutator != None && !NextMessageMutator.MutatorTeamMessage(Sender, Receiver, PRI, S, Type, bBeep))
+			return false;
+		Receiver.TeamMessage(PRI, "(Team)"@S, Type, bBeep);
+		return false;
+	}
 	if (NextMessageMutator != None)
 		return NextMessageMutator.MutatorTeamMessage(Sender, Receiver, PRI, S, Type, bBeep);
 	return true;
